@@ -1,4 +1,4 @@
-// Student home (matches the design): greeting + streak/exam chips → link messages → solo banner →
+// Student home (matches the design): greeting + streak/exam chips → quote of the day → link messages → solo banner →
 // daily-goal ring → subjects + big Start button → today's sessions → what's shared.
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.js';
@@ -20,6 +20,7 @@ import ExamCountdown from '../components/home/ExamCountdown.jsx';
 import StreakChip from '../components/home/StreakChip.jsx';
 import GoalCard from '../components/home/GoalCard.jsx';
 import SoloBanner from '../components/home/SoloBanner.jsx';
+import QuoteCard from '../components/home/QuoteCard.jsx';
 import LinkNotices from '../components/links/LinkNotices.jsx';
 
 export default function HomePage() {
@@ -51,6 +52,8 @@ export default function HomePage() {
           {settings.data && <ExamCountdown examName={settings.data.examName} examDate={settings.data.examDate} />}
         </div>
       </div>
+
+      <QuoteCard />
 
       {links.data && (
         <LinkNotices
