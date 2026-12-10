@@ -1,7 +1,11 @@
 // /api/supporter/* — supporters only. Student data is READ-ONLY (GET routes only).
+// The only POSTs create the supporter's OWN things: a boost (their message to the student) and
+// their Telegram connection. Neither changes anything that belongs to the student.
 import { Router } from 'express';
 import * as supporterController from '../controllers/supporter.controller.js';
 import * as historyController from '../controllers/history.controller.js';
+import * as boostController from '../controllers/boost.controller.js';
+import { sendBoostSchema } from '../validators/boost.schemas.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { requireLinkedStudent } from '../middleware/requireLinkedStudent.js';
@@ -27,6 +31,13 @@ supporterRouter.get(
   validate({ params: studentParamsSchema, query: historyQuerySchema }),
   requireLinkedStudent,
   historyController.ofLinkedStudent,
+);
+// Send a boost (the supporter's own message; max BOOST_DAILY_LIMIT a day per student).
+supporterRouter.post(
+  '/students/:studentId/boosts',
+  validate({ params: studentParamsSchema, body: sendBoostSchema }),
+  requireLinkedStudent,
+  boostController.send,
 );
 
 // The supporter's OWN Telegram connection for one link (not student data).

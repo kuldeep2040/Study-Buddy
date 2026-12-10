@@ -95,6 +95,11 @@ export function notifySessionStopped(student, session, todayTotalMinutes) {
   );
 }
 
+/** The student tapped ❤️ Thanks on a boost → tell the supporter who sent it (if they connected Telegram). */
+export function notifyBoostThanked(link, studentName, boostText) {
+  return notifyLinkSupporter(link, `❤️ ${studentName} says thanks for your boost: “${boostText}”`);
+}
+
 export function notifyLinkStarted(link, studentName) {
   return notifyLinkSupporter(link, `🎉 You're now following ${studentName}. You'll get their study updates here.`);
 }

@@ -1,4 +1,5 @@
-// Student home (matches the design): greeting + streak/exam chips → quote of the day → link messages → solo banner →
+// Student home (matches the design): greeting + streak/exam chips → quote of the day → link messages →
+// boosts from supporters (+ a toast when one arrives) → solo banner →
 // daily-goal ring → subjects + big Start button → today's sessions → what's shared.
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.js';
@@ -21,6 +22,9 @@ import StreakChip from '../components/home/StreakChip.jsx';
 import GoalCard from '../components/home/GoalCard.jsx';
 import SoloBanner from '../components/home/SoloBanner.jsx';
 import QuoteCard from '../components/home/QuoteCard.jsx';
+import BoostList from '../components/home/BoostList.jsx';
+import BoostToast from '../components/home/BoostToast.jsx';
+import { useBoosts } from '../hooks/useBoosts.js';
 import LinkNotices from '../components/links/LinkNotices.jsx';
 
 export default function HomePage() {
@@ -32,6 +36,7 @@ export default function HomePage() {
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
   const [editingSubjects, setEditingSubjects] = useState(false);
   const today = useTodayTotal(study.todaySessions, study.clockOffsetMs);
+  const boosts = useBoosts({ soundEnabled: settings.data?.soundEnabled ?? true });
 
   const firstName = user.name.split(' ')[0];
   const loading = study.status === 'loading' || subjectsState.status === 'loading' || !settings.data;
@@ -62,6 +67,8 @@ export default function HomePage() {
           onDismissed={(id) => links.setData((d) => ({ ...d, notices: d.notices.filter((n) => n.linkId !== id) }))}
         />
       )}
+      <BoostList boosts={boosts.boosts} total={boosts.total} onThank={boosts.thank} onDismiss={boosts.dismiss} />
+      <BoostToast boost={boosts.fresh} onClose={boosts.closeFresh} onThank={boosts.thank} />
       {supporters && !hasSupporter && !locked && <SoloBanner />}
 
       {loading ? (

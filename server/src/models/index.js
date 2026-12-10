@@ -3,3 +3,4 @@ export { User, ROLES } from './User.js';
 export { Settings, DEFAULT_SUBJECTS } from './Settings.js';
 export { Session, SESSION_STATUS } from './Session.js';
 export { SupportLink, LINK_STATUS } from './SupportLink.js';
+export { Boost, BOOST_SOURCES } from './Boost.js';

@@ -1,4 +1,4 @@
-// Supporter API calls (student data is read-only).
+// Supporter API calls. Student data is read-only; the supporter can only send their OWN things (a boost).
 import { api } from './client.js';
 
 /** → { students: [...], notices: [...], serverTime } */
@@ -27,5 +27,11 @@ export async function connectTelegram(linkId) {
 
 export async function disconnectTelegram(linkId) {
   const { data } = await api.delete(`/supporter/links/${linkId}/telegram`);
+  return data;
+}
+
+/** Send a boost: { preset: 'keep_going' } or { text: '…' } → { boost: { id, text, createdAt }, remainingToday } */
+export async function sendBoost(studentId, body) {
+  const { data } = await api.post(`/supporter/students/${studentId}/boosts`, body);
   return data;
 }

@@ -1,5 +1,5 @@
 // Supporter's READ-ONLY view of one student (matches the design): live status, today vs goal,
-// last session, this week, Telegram, "Send a boost" (coming soon) and the full history.
+// last session, this week, Telegram, "Send a boost" and the full history.
 // If the link ended (e.g. stopped following on another device), the server answers 404 and we show a friendly message.
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -86,7 +86,7 @@ export default function StudentOverviewPage() {
             )
           )}
           <TelegramUpdatesCard linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} />
-          <SendBoostCard studentName={student.name} />
+          <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} />
 
           <section className="space-y-3 pt-2" aria-label="History">
             <h2 className="px-1 text-lg font-bold text-ink">History</h2>

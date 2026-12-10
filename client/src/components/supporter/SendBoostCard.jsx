@@ -1,28 +1,109 @@
-// "Send a boost" from the design: quick encouraging messages to the student. Not built yet,
-// so the chips and button are shown disabled with "coming soon".
+// "Send a boost": the supporter picks a ready-made message or writes their own (max 120 chars).
+// It shows up on the student's Home screen. Limit: BOOST_DAILY_LIMIT per day per student.
+import { useState } from 'react';
+import { sendBoost } from '../../api/supporter.js';
+import { getErrorMessage } from '../../api/client.js';
+import { BOOST_PRESETS, BOOST_MAX_LENGTH } from '../../utils/boostPresets.js';
 import Card from '../ui/Card.jsx';
-import ComingSoon from '../ui/ComingSoon.jsx';
+import Button from '../ui/Button.jsx';
+import Alert from '../ui/Alert.jsx';
+import TextField from '../ui/TextField.jsx';
 
-const BOOSTS = ['Keep going', 'Proud of you', 'Time for a break?'];
+const CUSTOM = 'custom';
 
-export default function SendBoostCard({ studentName }) {
+export default function SendBoostCard({ studentId, studentName, boosts = { sentToday: 0, dailyLimit: 10 }, onSent }) {
+  const [choice, setChoice] = useState(null); // a preset key, CUSTOM, or null
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(null); // { text, remainingToday }
+  const [error, setError] = useState('');
+
+  const remaining = sent ? sent.remainingToday : Math.max(0, boosts.dailyLimit - boosts.sentToday);
+  const limitReached = remaining <= 0;
+  const canSend = !limitReached && (choice === CUSTOM ? text.trim().length > 0 : Boolean(choice));
+
+  function pick(next) {
+    setChoice((current) => (current === next ? null : next));
+    setSent(null);
+    setError('');
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    if (!canSend) return;
+    setSending(true);
+    setError('');
+    try {
+      const result = await sendBoost(studentId, choice === CUSTOM ? { text: text.trim() } : { preset: choice });
+      setSent({ text: result.boost.text, remainingToday: result.remainingToday });
+      setChoice(null);
+      setText('');
+      onSent?.();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const chip = (key, label) => (
+    <button
+      key={key}
+      type="button"
+      aria-pressed={choice === key}
+      disabled={limitReached}
+      onClick={() => pick(key)}
+      className={`min-h-11 rounded-full px-3.5 text-sm font-semibold ring-1 transition disabled:opacity-50 ${
+        choice === key ? 'bg-brand text-white ring-brand' : 'text-ink-soft ring-line hover:bg-surface-2'
+      }`}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <Card>
+    <Card as="form" onSubmit={send} data-testid="send-boost-card">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-ink">Send a boost</h2>
-        <ComingSoon />
+        <span className="text-xs font-semibold text-muted" data-testid="boosts-left">
+          {remaining} left today
+        </span>
       </div>
-      <p className="mt-1 text-sm text-muted">Send {studentName} a quick note of encouragement.</p>
+      <p className="mt-1 text-sm text-muted">A quick note of encouragement. {studentName} sees it on their Home screen.</p>
+
       <div className="mt-3 flex flex-wrap gap-2">
-        {BOOSTS.map((text) => (
-          <span key={text} className="rounded-full px-3.5 py-2 text-sm font-semibold text-muted ring-1 ring-line">
-            {text}
-          </span>
-        ))}
+        {Object.entries(BOOST_PRESETS).map(([key, label]) => chip(key, label))}
+        {chip(CUSTOM, '✍️ Write your own')}
       </div>
-      <button type="button" disabled className="mt-3 min-h-11 w-full cursor-not-allowed rounded-2xl bg-brand text-sm font-semibold text-white opacity-50">
+
+      {choice === CUSTOM && (
+        <TextField
+          className="mt-3"
+          label="Your message"
+          value={text}
+          maxLength={BOOST_MAX_LENGTH}
+          placeholder="e.g. All the best for the mock test!"
+          hint={`${text.length}/${BOOST_MAX_LENGTH}`}
+          onChange={(event) => setText(event.target.value)}
+          autoFocus
+        />
+      )}
+
+      <Alert tone="error" className="mt-3">
+        {error}
+      </Alert>
+      {sent && (
+        <Alert tone="success" className="mt-3">
+          Sent “{sent.text}” 💪 {studentName} will see it in the app.
+        </Alert>
+      )}
+      {limitReached && !error && (
+        <p className="mt-3 text-sm text-muted">You&apos;ve sent {boosts.dailyLimit} boosts today. You can send more tomorrow 🙂</p>
+      )}
+
+      <Button type="submit" className="mt-3 w-full" loading={sending} disabled={!canSend}>
         Send to {studentName}
-      </button>
+      </Button>
     </Card>
   );
 }

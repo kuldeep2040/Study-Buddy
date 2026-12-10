@@ -10,6 +10,12 @@ const CAN = [
   'A Telegram message when you start, pause, resume or stop studying, and at each Pomodoro break, if they connected Telegram',
 ];
 
+// Things supporters can DO (not data they see). Boosts: owner's decision 2026-12-10.
+const CAN_DO = [
+  'Send you boosts: short encouraging messages (at most 10 a day each) that appear on your Home screen',
+  'When you tap ❤️ Thanks on a boost, that supporter gets a Telegram message saying thanks',
+];
+
 const CANNOT = [
   'Change anything: they have read-only access',
   'See your email, password or settings',
@@ -23,6 +29,15 @@ export default function SharingInfo() {
         {CAN.map((item) => (
           <li key={item} className="flex gap-2">
             <span aria-hidden="true">✅</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <h3 className="mt-4 text-sm font-semibold text-ink">They can also:</h3>
+      <ul className="mt-2 space-y-2 text-sm text-ink-soft">
+        {CAN_DO.map((item) => (
+          <li key={item} className="flex gap-2">
+            <span aria-hidden="true">💪</span>
             <span>{item}</span>
           </li>
         ))}

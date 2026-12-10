@@ -10,7 +10,7 @@ export async function dashboard(req, res) {
 
 export async function studentOverview(req, res) {
   // req.linkedStudentId / req.supportLinkId were verified against the database by requireLinkedStudent
-  const student = await supporterService.getStudentOverview(req.linkedStudentId, req.supportLinkId);
+  const student = await supporterService.getStudentOverview(req.linkedStudentId, req.supportLinkId, req.user.id);
   res.json({ student, serverTime: serverTime() });
 }
 
