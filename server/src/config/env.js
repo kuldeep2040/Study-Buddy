@@ -6,6 +6,9 @@ import { z } from 'zod';
 
 dotenv.config({ quiet: true });
 
+// An empty value ("KEY=") means "not set" — handy for optional variables.
+const optional = (schema) => z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
@@ -33,7 +36,22 @@ const envSchema = z.object({
 
   CRON_SECRET: z.string({ error: 'is required' }).min(16, { error: 'must be at least 16 characters long' }),
   AUTO_STOP_HOURS: z.coerce.number().positive().max(24).default(4),
-});
+
+  // Web Push "VAPID" keys (see docs/push-notifications.md). OPTIONAL: without them, push
+  // notifications are simply switched off and everything else works. Base64url text.
+  // Generate once with:  npx web-push generate-vapid-keys
+  VAPID_PUBLIC_KEY: optional(
+    z.string().regex(/^[A-Za-z0-9_-]{80,100}$/, { error: 'does not look like a VAPID public key (use npx web-push generate-vapid-keys)' }),
+  ),
+  VAPID_PRIVATE_KEY: optional(
+    z.string().regex(/^[A-Za-z0-9_-]{40,50}$/, { error: 'does not look like a VAPID private key (use npx web-push generate-vapid-keys)' }),
+  ),
+})
+  // The two keys are a PAIR: one without the other would be a mistake, so we refuse to start.
+  .refine((vars) => Boolean(vars.VAPID_PUBLIC_KEY) === Boolean(vars.VAPID_PRIVATE_KEY), {
+    path: ['VAPID_PRIVATE_KEY'],
+    error: 'and VAPID_PUBLIC_KEY must be set together (or both left out to turn push off)',
+  });
 
 const result = envSchema.safeParse(process.env);
 
@@ -49,3 +67,5 @@ if (!result.success) {
 
 export const env = result.data;
 export const isProduction = env.NODE_ENV === 'production';
+/** True when both VAPID keys are set, i.e. we can send push notifications. */
+export const pushEnabled = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);

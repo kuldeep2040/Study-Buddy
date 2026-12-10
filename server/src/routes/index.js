@@ -10,6 +10,7 @@ import { settingsRouter, onboardingRouter } from './settings.routes.js';
 import { historyRouter } from './history.routes.js';
 import { telegramRouter } from './telegram.routes.js';
 import { boostRouter } from './boost.routes.js';
+import { pushRouter } from './push.routes.js';
 
 export const apiRouter = Router();
 
@@ -28,3 +29,4 @@ apiRouter.use('/onboarding', onboardingRouter);
 apiRouter.use('/history', historyRouter);
 apiRouter.use('/telegram', telegramRouter);
 apiRouter.use('/boosts', boostRouter);
+apiRouter.use('/push', pushRouter);
