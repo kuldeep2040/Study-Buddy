@@ -28,4 +28,12 @@ boostSchema.index({ studentId: 1, seenAt: 1, createdAt: -1 });
 // The daily limit: "how many did this supporter send this student since midnight IST?"
 boostSchema.index({ supporterId: 1, studentId: 1, createdAt: -1 });
 
+// Auto-cleanup (TTL, owner's decision 2026-12-10): MongoDB deletes a boost SEEN_BOOST_TTL after the
+// student saw it (✕ or ❤️). Unseen boosts (seenAt: null) are never deleted, so none get lost.
+// Must stay ≥ 1 day: seenAt ≥ createdAt, so +24h is always after the IST day it was sent on has
+// ended — deleting earlier would lower "sent today" and let a supporter get past the daily limit.
+// (Changing this number? MongoDB needs the old index dropped first; syncIndexes() at startup does that.)
+export const SEEN_BOOST_TTL_SECONDS = 24 * 60 * 60;
+boostSchema.index({ seenAt: 1 }, { expireAfterSeconds: SEEN_BOOST_TTL_SECONDS });
+
 export const Boost = mongoose.model('Boost', boostSchema);

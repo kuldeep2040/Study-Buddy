@@ -1,4 +1,6 @@
-// ALL Telegram code lives here. Nothing else in the app talks to Telegram directly.
+// Sending to Telegram (+ all study-update message texts). Nothing else calls the Telegram API directly.
+// The bot's replies to supporters live in telegramBot.service.js / telegramConnect.service.js and are
+// sent through callTelegram() below.
 //
 // Golden rule: Telegram problems must NEVER break the app. Every function here catches its own
 // errors, logs a short message (never the token), and carries on.
@@ -10,30 +12,46 @@ import { formatDuration, formatHoursMinutes } from '../utils/format.js';
 const TELEGRAM_TIMEOUT_MS = 8000; // don't wait forever if Telegram is slow
 
 /**
- * Sends one plain-text message. Returns true if Telegram accepted it, false otherwise.
- * Never throws.
+ * Calls one Telegram Bot API method (sendMessage, answerCallbackQuery, editMessageText…).
+ * Returns true if Telegram accepted it, false otherwise. Never throws.
  */
-export async function sendTelegramMessage(chatId, text) {
+export async function callTelegram(method, body) {
   try {
-    const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(TELEGRAM_TIMEOUT_MS),
     });
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok || !data.ok) {
-      console.error(`[telegram] send failed (HTTP ${response.status}): ${data.description || 'no details'}`);
+      console.error(`[telegram] ${method} failed (HTTP ${response.status}): ${data.description || 'no details'}`);
       return false;
     }
     return true;
   } catch (error) {
     // Network error or timeout. error.message never contains the URL/token for fetch errors.
     const reason = error.name === 'TimeoutError' ? `timed out after ${TELEGRAM_TIMEOUT_MS}ms` : error.message;
-    console.error(`[telegram] send failed: ${reason}`);
+    console.error(`[telegram] ${method} failed: ${reason}`);
     return false;
   }
+}
+
+/**
+ * Sends one plain-text message. `extra` can add e.g. { reply_markup } (buttons under the message).
+ * Returns true if Telegram accepted it, false otherwise. Never throws.
+ */
+export function sendTelegramMessage(chatId, text, extra = {}) {
+  return callTelegram('sendMessage', { chat_id: chatId, text, ...extra });
+}
+
+/**
+ * A "💪 Send a boost" button under a message about this student. Tapping it sends our webhook a
+ * callback_query with data "b:<studentId>" (see telegramBot.service.js). Telegram allows 64 bytes.
+ */
+export function boostButton(studentId) {
+  return { reply_markup: { inline_keyboard: [[{ text: '💪 Send a boost', callback_data: `b:${studentId}` }]] } };
 }
 
 /**
@@ -49,10 +67,10 @@ async function notifyLinkSupporter(link, text) {
   if (link?.telegramChatId) await sendTelegramMessage(link.telegramChatId, text);
 }
 
-async function notifySupporters(studentId, text) {
+async function notifySupporters(studentId, text, extra = {}) {
   try {
     const chatIds = await getRecipientChatIds(studentId);
-    await Promise.all(chatIds.map((chatId) => sendTelegramMessage(chatId, text)));
+    await Promise.all(chatIds.map((chatId) => sendTelegramMessage(chatId, text, extra)));
   } catch (error) {
     console.error(`[telegram] could not notify supporters: ${error.message}`);
   }
@@ -65,6 +83,7 @@ export function notifySessionStarted(student, session) {
   return notifySupporters(
     student.id,
     `📚 ${student.name} started studying ${session.subject} at ${formatIstTime(session.startTime)} IST${pomodoro}`,
+    boostButton(student.id),
   );
 }
 
@@ -92,6 +111,7 @@ export function notifySessionStopped(student, session, todayTotalMinutes) {
     student.id,
     `✅ ${student.name} finished ${session.subject}. Studied ${formatDuration(session.durationMinutes)}. ` +
       `Today's total: ${formatHoursMinutes(todayTotalMinutes)}`,
+    boostButton(student.id),
   );
 }
 
@@ -112,5 +132,6 @@ export function notifySessionAutoStopped(student, session) {
   return notifySupporters(
     student.id,
     `⏹️ ${student.name}'s ${session.subject} session ${why}. Studied ${formatDuration(session.durationMinutes)}.`,
+    boostButton(student.id),
   );
 }

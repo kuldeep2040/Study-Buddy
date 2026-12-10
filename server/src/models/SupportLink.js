@@ -38,6 +38,9 @@ const supportLinkSchema = new mongoose.Schema(
     telegramConnectedAt: { type: Date },
     telegramConnectCode: { type: String },
     telegramConnectExpiresAt: { type: Date },
+    // Set when the supporter taps "✍️ Write my own" in Telegram: their NEXT text message (within
+    // 10 min) becomes a boost for this link's student. Cleared once used. See telegramBot.service.js.
+    telegramBoostDraftAt: { type: Date },
   },
   { timestamps: true },
 );
@@ -56,6 +59,9 @@ supportLinkSchema.index({ studentId: 1, status: 1 }); // student's list of suppo
 // Find by code. `sparse` = documents WITHOUT the field are ignored by the unique rule.
 supportLinkSchema.index({ inviteCode: 1 }, { unique: true, sparse: true });
 supportLinkSchema.index({ telegramConnectCode: 1 }, { unique: true, sparse: true });
+
+// The bot looks links up by chat ("which students does this Telegram chat follow?").
+supportLinkSchema.index({ telegramChatId: 1, status: 1 });
 
 // TTL: MongoDB deletes the document once `inviteExpiresAt` passes. Only unused invites have
 // that field (it's removed when the code is redeemed), so real links are never deleted.

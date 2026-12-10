@@ -26,6 +26,7 @@ if (arg === '--info') {
     url: result.url || '(none)',
     pendingUpdates: result.pending_update_count,
     lastError: result.last_error_message ?? null,
+    allowedUpdates: result.allowed_updates ?? '(all)', // must include callback_query for the boost buttons
   });
 } else if (arg === '--delete') {
   console.log((await api('deleteWebhook')).description);
@@ -38,8 +39,18 @@ if (arg === '--info') {
   const result = await api('setWebhook', {
     url,
     secret_token: env.TELEGRAM_WEBHOOK_SECRET,
-    allowed_updates: ['message'], // we only need text messages
+    // text messages + button taps ("💪 Send a boost"). Without callback_query, taps never reach us.
+    allowed_updates: ['message', 'callback_query'],
     drop_pending_updates: true,
   });
   console.log(result.ok ? `✅ Webhook set to ${url}` : `❌ ${result.description}`);
+
+  // The command list Telegram shows when the supporter types "/" in the chat.
+  const commands = await api('setMyCommands', {
+    commands: [
+      { command: 'boost', description: 'Send a boost to your student 💪' },
+      { command: 'cancel', description: 'Cancel writing a boost' },
+    ],
+  });
+  console.log(commands.ok ? '✅ Bot commands set (/boost, /cancel)' : `❌ setMyCommands: ${commands.description}`);
 }

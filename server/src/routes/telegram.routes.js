@@ -1,11 +1,11 @@
-// /api/telegram/webhook — Telegram calls this whenever someone messages our bot.
+// /api/telegram/webhook — Telegram calls this whenever someone messages our bot or taps one of its buttons.
 // Security: when we register the webhook we give Telegram a secret; Telegram sends it back in the
 // X-Telegram-Bot-Api-Secret-Token header on every call. Anyone else gets 401.
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { safeEqual } from '../utils/safeCompare.js';
-import { handleTelegramUpdate } from '../services/telegramConnect.service.js';
+import { handleTelegramUpdate } from '../services/telegramBot.service.js';
 
 export const telegramRouter = Router();
 

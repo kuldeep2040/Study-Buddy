@@ -8,7 +8,6 @@ import { SupportLink } from '../models/SupportLink.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { generateLinkToken } from '../utils/codes.js';
-import { sendTelegramMessage } from './telegram.service.js';
 
 const CONNECT_CODE_TTL_MS = 60 * 60 * 1000; // the t.me link works for 1 hour
 const OPEN = ['active']; // links that can have Telegram (a list, so it's easy to extend)
@@ -42,16 +41,6 @@ export async function disconnect(supporter, linkId) {
   return { message: 'Telegram disconnected' };
 }
 
-/**
- * Handles one update from Telegram (https://core.telegram.org/bots/api#update).
- * We only care about text messages. (The webhook route catches any error and still answers 200,
- * because Telegram would otherwise keep re-sending the same update.)
- */
-export async function handleTelegramUpdate(update) {
-  const reply = await replyToUpdate(update);
-  if (reply) await sendTelegramMessage(reply.chatId, reply.text);
-}
-
 /** "✅ You're already connected…" if this chat already gets updates, otherwise null. */
 async function alreadyConnectedText(chatId) {
   const links = await SupportLink.find({ telegramChatId: String(chatId), status: { $in: OPEN } })
@@ -59,10 +48,11 @@ async function alreadyConnectedText(chatId) {
     .lean();
   if (links.length === 0) return null;
   const names = [...new Set(links.map((l) => l.studentId?.name).filter(Boolean))].join(', ');
-  return `✅ You're already connected. You get Study Buddy updates about ${names} here.\nNothing else to do!`;
+  return `✅ You're already connected. You get Study Buddy updates about ${names} here.\nSend /boost any time to cheer them on 💪`;
 }
 
 /**
+ * "/start …" and any message the bot doesn't otherwise understand (see telegramBot.service.js).
  * Decides what to do with one Telegram message and returns the bot's reply { chatId, text }
  * (or null to stay silent). Kept separate from sending so it can be tested without Telegram.
  */
@@ -110,7 +100,7 @@ export async function replyToUpdate(update) {
     chatId,
     text:
       link.status === 'active'
-        ? `✅ Connected! You'll get Study Buddy updates about ${studentName} here.\nNothing else to do!`
+        ? `✅ Connected! You'll get Study Buddy updates about ${studentName} here.\nTip: send /boost any time to cheer them on 💪`
         : `✅ Connected! Once ${studentName} accepts your request, you'll get their study updates here.`,
   };
 }
