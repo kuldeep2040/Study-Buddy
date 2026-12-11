@@ -133,6 +133,28 @@ export async function syncPushSubscription() {
   }
 }
 
+/** Are push notifications on for THIS device? (Then the app skips its own duplicate alerts.) */
+export async function isPushOnHere() {
+  try {
+    return pushSupport() === 'ready' && Notification.permission === 'granted' && Boolean(await getDeviceSubscription());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Calls `callback(kind)` when a push arrives while the app is open (the service worker tells the
+ * page instead of showing a notification, see push-sw.js). Returns a function that stops listening.
+ */
+export function onPushMessage(callback) {
+  if (!('serviceWorker' in navigator)) return () => {};
+  const listener = (event) => {
+    if (event.data?.type === 'push') callback(event.data.kind);
+  };
+  navigator.serviceWorker.addEventListener('message', listener);
+  return () => navigator.serviceWorker.removeEventListener('message', listener);
+}
+
 /**
  * A friendly message for errors that come from the BROWSER (not from our server).
  * Returns null for anything else, so the caller can use its normal server-error message.

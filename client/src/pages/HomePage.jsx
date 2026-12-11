@@ -36,7 +36,7 @@ export default function HomePage() {
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
   const [editingSubjects, setEditingSubjects] = useState(false);
   const today = useTodayTotal(study.todaySessions, study.clockOffsetMs);
-  const boosts = useBoosts({ soundEnabled: settings.data?.soundEnabled ?? true });
+  const boosts = useBoosts({ soundEnabled: settings.data?.soundEnabled ?? true, showText: settings.data?.pushShowText ?? true });
 
   const firstName = user.name.split(' ')[0];
   const loading = study.status === 'loading' || subjectsState.status === 'loading' || !settings.data;

@@ -36,6 +36,9 @@ const envSchema = z.object({
 
   CRON_SECRET: z.string({ error: 'is required' }).min(16, { error: 'must be at least 16 characters long' }),
   AUTO_STOP_HOURS: z.coerce.number().positive().max(24).default(4),
+  // The Pomodoro ticker (jobs/pomodoroTicker.js). 'off' for a local server that shares the
+  // production database, or for tests, so only ONE server works on real sessions.
+  POMODORO_TICKER: z.enum(['on', 'off'], { error: "POMODORO_TICKER must be 'on' or 'off'" }).default('on'),
 
   // Web Push "VAPID" keys (see docs/push-notifications.md). OPTIONAL: without them, push
   // notifications are simply switched off and everything else works. Base64url text.

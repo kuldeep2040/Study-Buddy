@@ -6,6 +6,7 @@ import { AppError } from '../utils/AppError.js';
 import { getIstDayRange } from '../utils/time.js';
 import { BOOST_PRESETS, BOOST_DAILY_LIMIT } from '../utils/boostPresets.js';
 import * as telegram from './telegram.service.js';
+import { pushBoostReceived } from './studentPush.service.js';
 
 const UNSEEN_LIST_SIZE = 10;
 
@@ -40,6 +41,9 @@ export async function createBoost({ supporterId, studentId, preset = null, text 
   if (!boostText) throw new AppError(400, 'Pick a ready-made boost or write your own');
 
   const boost = await Boost.create({ studentId, supporterId, linkId: link._id, preset, text: boostText, source });
+  // Push notification to the student's phone/laptop (even if the app is closed). In the background:
+  // the supporter gets "Sent!" right away, whatever Google/Apple's push service is doing.
+  inBackground(pushBoostReceived({ studentId, supporterId, text: boostText }));
   return {
     boost: { id: boost._id.toString(), text: boost.text, createdAt: boost.createdAt },
     remainingToday: BOOST_DAILY_LIMIT - sentToday - 1,

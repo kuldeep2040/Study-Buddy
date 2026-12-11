@@ -11,6 +11,8 @@ const pauseSchema = new mongoose.Schema({
   start: { type: Date, required: true },
   end: { type: Date, default: null },
   reason: { type: String, enum: ['manual', 'break'], required: true },
+  // Breaks only: when the "⏰ Break over" push was sent, so it's sent ONCE (see notifyBreakOverIfDue).
+  breakOverPushedAt: { type: Date, default: undefined },
 });
 
 // A COPY of the student's Pomodoro settings when the session started, so changing the settings

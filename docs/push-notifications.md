@@ -3,7 +3,7 @@
 This guide explains how Study Buddy sends notifications to a phone **even when the app is closed**.
 It is written step by step, in the same order the feature was built.
 
-> **Status:** Steps 1–3 are done (keys; saving devices + sending on the server; the phone side: service worker + Settings → Notifications). Steps 4–6 are added as they are built.
+> **Status:** Steps 1–5 are done (keys; saving devices + sending on the server; the phone side; boost + auto-stop; Pomodoro round/break). Step 6 = deploy + phone test.
 
 ---
 
@@ -203,3 +203,115 @@ If you change code, run `npm run build` again. The page updates itself on the ne
 
 ### How it was tested (29 checks, headless Chrome)
 Against the production build (`vite preview`): the service worker loads `push-sw.js`, turn on gives a real Google (`fcm.googleapis.com`) address that the server saved, **Send a test** really arrived through Google, simulated pushes (DevTools' "push" button) are hidden while the app is on screen but shown when the tab is hidden, same tag replaces, plain-text payloads still show, the lock-screen switch saves (and rejects non-true/false), Turn off and Logout remove the device on both sides, and an app start puts back a device the server lost. Also checked: `npm run dev` shows "Needs the built app".
+
+---
+
+## Step 4: Boost and auto-stop notifications 💪⏹️
+
+### Two layers, like Telegram
+| File | Job |
+|---|---|
+| `server/src/services/push.service.js` (Step 2) | **How** to deliver: encrypt, sign, send, clean up dead devices. |
+| `server/src/services/studentPush.service.js` (new) | **What** to say: the texts for each event. Like `telegram.service.js` does for supporters. |
+
+### 💪 Boost
+`createBoost()` (used by the app **and** the Telegram bot) saves the boost, then calls `pushBoostReceived()` **in the background**. Didi gets "Sent!" immediately, whatever Google/Apple are doing.
+
+| "Show boost messages on the lock screen" | Notification |
+|---|---|
+| **On** (default) | **💪 Boost from Didi** · Keep going! 💪 |
+| **Off** | **💪 You got a boost** · Open Study Buddy to read it. (no name, no text) |
+
+- `tag: 'boost'`: a second boost replaces the first notification (the app lists them all).
+- TTL 1 day: if the phone is off, it still arrives later today.
+- Over the daily limit (429) → no boost, so no push.
+
+### ⏹️ Auto-stop
+"**⏹️ Session stopped**", with the reason:
+- 4h rule: "Your Physics session stopped after 4 hours of study. Great effort! Take a break, then start a new one 💪"
+- Long pause: "Your Chemistry session ended because it was paused for over an hour. You studied 1h 👍"
+
+Sent from both places that auto-stop a session:
+1. **The cron job** (`autoStopExpiredSessions`), next to the Telegram message.
+2. **The lazy check** (`getActiveSessionDoc`). This runs whenever *anyone* reads the session, including **Didi's screen** (her overview checks it). So Rahul may not be looking: that's why he gets a push.
+
+`closeSession()` only lets **one** caller close a session (`status: 'active'` filter), so two reads at the same moment give **one** notification (tested).
+
+**No push when Rahul presses Stop himself**, even after 4h: he's looking at the app, which shows the summary.
+
+### The app and the push work together
+- **App open on screen:** the service worker doesn't show a notification; it tells the app "a boost arrived", and the app fetches boosts **at once** (toast in ~1 s instead of waiting up to 20 s for the next check).
+- **Tab hidden:** before, the app showed its own browser notification for a new boost. With push on for this device, it now skips that (`isPushOnHere()`), so you don't get two. Without push it still does, and it also respects the lock-screen switch now.
+
+### 🧪 Test it on your laptop (2 browsers)
+```bash
+cd client && npm run build && npm run preview    # http://localhost:4173, your server on :5000
+```
+1. **Brave (student Rahul):** log in → Settings → Notifications → on (already done).
+2. **Chrome or a private window (supporter Didi):** log in as a supporter linked to Rahul → open Rahul → **Send a boost**.
+3. Try it three ways in Brave:
+   - **Home open on screen** → the boost toast appears within ~1 s, **no** system notification.
+   - **Another tab in front** → a system notification "💪 Boost from Didi".
+   - **All Study Buddy tabs closed** (Brave still running) → the notification still appears. Tap it → the app opens on Home.
+4. Turn **off** "Show boost messages on the lock screen" → send again → "💪 You got a boost", no text.
+5. Auto-stop: easiest to leave for the phone test; or ask Claude to "time-travel" a test session.
+
+> On a Mac, notifications only show if macOS allows them for the browser: System Settings → Notifications → Brave Browser (or Google Chrome) → Allow.
+
+### How it was tested
+- **Server (22 checks, fake transport):** title/body/tag/TTL, every device of the student and none of the supporter's, Telegram boosts pushed too, the "hide text" version contains no name or text, no devices = no error, the 11th boost = no push, the cron job and the lazy check push once (two simultaneous reads → one push), and pressing Stop (even after 4h) sends nothing.
+- **Real end to end (9 checks, headless Chrome + Google's push service):** app open → toast in ~1.3 s and no notification; tab hidden → notification and no duplicate from the app; **no app tab open** → notification arrives, and with text off it's the generic one; Didi opening her overview auto-stops a 5h session → Rahul gets "⏹️ Session stopped".
+- Old suites still pass: boost API 40, Telegram bot 48, push Step 2 42.
+
+---
+
+## Step 5: Pomodoro alerts with the app closed 🍅⏰
+
+### The problem
+Before, the "round done" / "break over" alerts came from the **app** (a chime and a browser notification). When the phone is locked or the app is closed, the app's code doesn't run, so nothing happened. Somebody has to notice the moment and send a push: the **server**.
+
+### Who notices? The Pomodoro ticker
+`server/src/jobs/pomodoroTicker.js` runs **inside the server** every **20 seconds**:
+```
+every 20 s:  checkPomodoroSessions()
+  for each running Pomodoro session → bringUpToDate():
+     auto-stop rule hit?         → close it (⏹️ push, Telegram)
+     focus round finished?       → save the break (☕ Telegram to supporters) + 🍅 push
+     break over, not tapped yet? → ⏰ push (once)
+```
+`bringUpToDate()` is the **same** function the app's own reads use, so the ticker, the app, Didi's screen and the cron job always apply the same rules.
+
+| Push | Title · body | Details |
+|---|---|---|
+| Round done | **🍅 Round 2 done!** · Take a 5-min break ☕ (every 4th: "Long break: 15 min. You earned it 🌟") | TTL = break length: late is useless |
+| Break over | **⏰ Break over!** · Tap to start round 3 of Physics 💪 | TTL 15 min |
+
+Both use `urgency: 'high'` (deliver now, even in battery saver) and the tag `study-buddy-timer`, so "break over" **replaces** "round done": one timer alert at a time.
+
+### "Once" with two servers or two checks at the same moment
+- **Round done:** the break is saved only if the session still has the same number of pauses (`$size` filter), so only one check wins and only the winner sends.
+- **Break over:** we store `breakOverPushedAt` on that break, using an update that only matches if it's **not set yet** (`$elemMatch … breakOverPushedAt: null`). Tested: three checks at the same moment → one push.
+
+### Why a ticker, not cron-job.org?
+cron-job.org can call us every few minutes at best, and a break is 5 minutes. An in-process timer is free and precise. **But** it only runs while the server is awake. On Render's free plan the server sleeps after 15 min without requests, and the **cron job every 14 min keeps it awake**. So **set up cron-job.org** (Block 1); without it, timer alerts can be missed while nobody uses the app. (The data stays correct either way: the lazy checks fix it later.)
+
+### `POMODORO_TICKER=on|off`
+Your laptop and Render use the **same database**. If both run a ticker, the guards above prevent double messages, but your laptop would also work on real students' sessions with whatever code you're editing. After deploying, set `POMODORO_TICKER=off` in your **local** `server/.env` (or, better, use a separate local database). Render keeps the default `on`.
+
+### The app's side (`useRunningTimer`)
+- With push **on** for this device, the app only **chimes**. The notification comes from the server, so there's no double alert.
+- When the break is over while the app is alive, it asks the server to check in at once, so "⏰ Break over" reaches your **other** devices immediately instead of on the next tick.
+- iPhone note: Apple always shows pushes (see Step 3), so with the app open you get the chime **and** a banner.
+
+### 🧪 Test it on your laptop
+Your local server runs the ticker (default `on`).
+1. `cd client && npm run build && npm run preview` → http://localhost:4173, log in as Rahul (notifications on).
+2. Settings → Focus timer: set **Focus 5 min, Short break 1 min** (the shortest), Save.
+3. Home → **Pomodoro** → Start. Then **close all Study Buddy tabs** (keep the browser running).
+4. ~5 min later (+ up to 20 s): **🍅 Round 1 done!** · Take a 1-min break ☕
+5. ~1 min later: **⏰ Break over!** · Tap to start round 2 of …: tap it, the app opens, then tap **Start next round**.
+6. Put your focus settings back afterwards.
+
+### How it was tested
+- **Server (22 checks, fake transport + time travel):** break saved at the exact end of the round, texts, tag, urgency high, TTLs (5 min / 15 min long break / 15 min break-over), no repeat on later ticks, three simultaneous checks → one "break over", no "break over" after an early "Start next round", long break after round 4, normal sessions ignored, the ticker sends on its own and stops when stopped.
+- **Real end to end (headless Chrome + Google):** with **no app open**, the real ticker saved the break and the 🍅 push arrived, then ⏰ replaced it, and only once; with the app open, the app switched to the break and no system notification appeared.

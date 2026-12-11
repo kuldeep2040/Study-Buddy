@@ -10,6 +10,7 @@ import { SupportLink } from '../models/SupportLink.js';
 import { findSubjectName } from './subject.service.js';
 import { getOrCreateSettings } from './settings.service.js';
 import * as telegram from './telegram.service.js';
+import { pushBreakOver, pushRoundDone, pushSessionAutoStopped } from './studentPush.service.js';
 
 const MAX_STUDY_MS = env.AUTO_STOP_HOURS * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
@@ -101,8 +102,28 @@ async function saveFinishedRoundBreak(student, session, nowMs) {
     { returnDocument: 'after' },
   );
   if (!updated) return (await Session.findById(session._id)) ?? session; // someone else saved it first
-  inBackground(telegram.notifyBreakStarted(student, updated, clock.round, breakLengthMs(updated.pomodoro, clock.round) / MINUTE_MS));
+  const breakMinutes = breakLengthMs(updated.pomodoro, clock.round) / MINUTE_MS;
+  inBackground(telegram.notifyBreakStarted(student, updated, clock.round, breakMinutes));
+  inBackground(pushRoundDone(student.id, updated, clock.round, breakMinutes)); // 🍅 to the student's devices
   return updated;
+}
+
+/**
+ * Pomodoro: the break is over but he hasn't tapped "Start next round" yet → push "⏰ Break over"
+ * to his devices, ONCE per break. The flag `breakOverPushedAt` on that break, set with an atomic
+ * "only if not set yet" update, makes sure two checks at the same moment can't both send it.
+ */
+async function notifyBreakOverIfDue(student, session, nowMs) {
+  const clock = sessionClock(session, nowMs);
+  if (clock.openPause?.reason !== 'break' || clock.breakLeftMs > 0) return;
+  const openBreak = session.pauses.find((p) => p.end == null && p.reason === 'break');
+  if (!openBreak || openBreak.breakOverPushedAt) return;
+
+  const result = await Session.updateOne(
+    { _id: session._id, status: 'active', pauses: { $elemMatch: { _id: openBreak._id, end: null, breakOverPushedAt: null } } },
+    { $set: { 'pauses.$.breakOverPushedAt': new Date(nowMs) } }, // $ = the break matched by $elemMatch
+  );
+  if (result.modifiedCount === 1) inBackground(pushBreakOver(student.id, session, clock.round + 1));
 }
 
 /** Minutes studied in a session so far (running sessions count up to now, capped at 4h). */
@@ -120,13 +141,43 @@ function minutesOf(session, now) {
 async function getActiveSessionDoc(student, now = new Date()) {
   const active = await Session.findOne({ userId: student.id, status: 'active' });
   if (!active) return null;
+  return bringUpToDate(student, active, now);
+}
 
+/**
+ * Applies everything that "should have happened by now" to a running session:
+ * auto-stop (→ null), a finished round's break (🍅 push), a break that's over (⏰ push).
+ * Used by every read of the session AND by the Pomodoro ticker (jobs/pomodoroTicker.js).
+ */
+async function bringUpToDate(student, active, now) {
   if (autoStopDecision(active.toObject(), now.getTime())) {
     const closed = await closeSession(active, now);
-    if (closed) inBackground(telegram.notifySessionAutoStopped(student, closed));
+    if (closed) {
+      inBackground(telegram.notifySessionAutoStopped(student, closed));
+      // Also push to the student: this read may come from a SUPPORTER's screen (their overview
+      // checks the session too), so the student may not be looking at the app right now.
+      inBackground(pushSessionAutoStopped(student.id, closed));
+    }
     return null;
   }
-  return saveFinishedRoundBreak(student, active, now.getTime());
+  const updated = await saveFinishedRoundBreak(student, active, now.getTime());
+  if (updated.mode === 'pomodoro') await notifyBreakOverIfDue(student, updated, now.getTime());
+  return updated;
+}
+
+/**
+ * The Pomodoro ticker (every 20 s, while the server is awake): brings every running Pomodoro
+ * session up to date, so "round done" / "break over" pushes arrive on time even when the
+ * student's app is closed. Returns how many sessions it looked at.
+ */
+export async function checkPomodoroSessions(now = new Date(), { onlyUserIds } = {}) {
+  // onlyUserIds: for tests, so they touch only their own test users' sessions.
+  const sessions = await Session.find({ status: 'active', mode: 'pomodoro', ...(onlyUserIds && { userId: { $in: onlyUserIds } }) });
+  for (const session of sessions) {
+    const user = await User.findById(session.userId).select('name').lean();
+    if (user) await bringUpToDate(asStudent(user), session, now);
+  }
+  return sessions.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -239,6 +290,7 @@ export async function stopSession(student) {
 
   const [{ totalMinutes }, settings] = await Promise.all([getTodaySummary(student), getOrCreateSettings(student.id)]);
 
+  // No push to the student here: he's the one who just pressed Stop, and the app shows the summary.
   if (closed.status === 'auto-stopped') {
     inBackground(telegram.notifySessionAutoStopped(student, closed));
   } else {
@@ -290,9 +342,11 @@ export async function autoStopExpiredSessions(now = new Date()) {
       if (!closed) continue; // already closed by someone else
       closedCount += 1;
       // Awaited here (not background): the job has no user waiting, and we want messages sent before it returns.
-      if (student) await telegram.notifySessionAutoStopped(student, closed);
+      // Telegram for the supporters + a push for the student (both at once).
+      if (student) await Promise.all([telegram.notifySessionAutoStopped(student, closed), pushSessionAutoStopped(student.id, closed)]);
     } else if (student) {
-      await saveFinishedRoundBreak(student, session, now.getTime());
+      const updated = await saveFinishedRoundBreak(student, session, now.getTime());
+      if (updated.mode === 'pomodoro') await notifyBreakOverIfDue(student, updated, now.getTime());
     }
   }
   return closedCount;
