@@ -71,3 +71,15 @@ export function timeAgo(value, now = Date.now()) {
   const days = Math.floor(hours / 24);
   return days === 1 ? 'yesterday' : `${days} days ago`;
 }
+
+const shortDateFormatter = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** 'YYYY-MM-DD' → "today", "tomorrow", "yesterday" or "Tue, 17 Dec" (for revision dates). */
+export function friendlyDay(dateString) {
+  const days = daysUntil(dateString);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  // The date string IS the India calendar day, so format it as a plain (UTC) date — no shifting.
+  return shortDateFormatter.format(new Date(`${dateString}T00:00:00Z`));
+}

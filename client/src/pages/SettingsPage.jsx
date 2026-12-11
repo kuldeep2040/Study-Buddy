@@ -131,7 +131,7 @@ export default function SettingsPage() {
         />
       </CollapsibleCard>
 
-      <CollapsibleCard title="What your supporters can see" summary="Study time, goal progress and history · read-only · they can send you boosts">
+      <CollapsibleCard title="What your supporters can see" summary="Study time, goal progress, history and revision topics · read-only · they can send you boosts">
         <SharingInfo />
       </CollapsibleCard>
 

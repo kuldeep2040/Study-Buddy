@@ -1,53 +1,66 @@
-// Revise tab: the spaced-revision planner is planned for Phase 4, so this is a "coming soon" preview.
+// Revise tab: the spaced-revision planner. Topics are revised 1, 3, 7 and 21 days after studying.
+//   Revise today → tick what you revised (late ones first; undo works on today's ticks)
+//   Add a topic  → subject + topic + studied today/yesterday
+//   Your topics  → by subject, with progress dots and what's next
+import { getErrorMessage } from '../api/client.js';
+import { useRevisionPlanner } from '../hooks/useRevisionPlanner.js';
+import { useSubjects } from '../hooks/useSubjects.js';
 import Card from '../components/ui/Card.jsx';
-import ComingSoon from '../components/ui/ComingSoon.jsx';
+import Button from '../components/ui/Button.jsx';
+import Spinner from '../components/ui/Spinner.jsx';
 import Icon from '../components/ui/Icon.jsx';
-
-const PREVIEW = [
-  { topic: 'Rotational motion', subject: 'Physics', due: 'Day 3 revision' },
-  { topic: 'Organic reactions', subject: 'Chemistry', due: 'Day 7 revision' },
-  { topic: 'Definite integrals', subject: 'Maths', due: 'Day 21 revision' },
-];
+import RevisionTodayCard from '../components/revise/RevisionTodayCard.jsx';
+import AddTopicForm from '../components/revise/AddTopicForm.jsx';
+import TopicList from '../components/revise/TopicList.jsx';
 
 export default function RevisePage() {
+  const planner = useRevisionPlanner();
+  const subjectsState = useSubjects();
+  const { today, topics } = planner;
+
+  const failed = today.status === 'error' || topics.status === 'error' || subjectsState.status === 'error';
+  const loading = !today.data || !topics.data || subjectsState.status === 'loading';
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink">Revise</h1>
-        <ComingSoon />
+        <p className="mt-1 text-sm text-muted">Revise each topic 1, 3, 7 and 21 days after studying it. That spacing helps it stick.</p>
       </div>
 
-      <Card className="text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-accent">
-          <Icon name="revise" className="h-6 w-6" />
-        </div>
-        <h2 className="mt-3 text-lg font-bold text-ink">Never forget what you studied</h2>
-        <p className="mt-2 text-sm text-muted">
-          Mark a topic as done and Study Buddy will remind you to revise it after 1, 3, 7 and 21 days, the spacing that
-          helps things stick.
-        </p>
-      </Card>
-
-      {/* A faded example of what the list will look like. Clearly labelled, nothing here is real data. */}
-      <Card aria-label="Example" className="opacity-60">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold text-ink">Revise today</h2>
-          <span className="text-xs text-muted">Example</span>
-        </div>
-        <ul className="divide-y divide-line">
-          {PREVIEW.map((item) => (
-            <li key={item.topic} className="flex items-center gap-3 py-3">
-              <span className="h-5 w-5 shrink-0 rounded-md ring-2 ring-line" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-ink">{item.topic}</p>
-                <p className="text-sm text-muted">
-                  {item.subject} · {item.due}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {failed && !(today.data && topics.data) ? (
+        <Card className="space-y-3 text-center">
+          <p className="text-ink-soft">{today.error || topics.error ? getErrorMessage(today.error || topics.error) : subjectsState.error}</p>
+          <Button
+            onClick={() => {
+              today.refresh();
+              topics.refresh();
+              if (subjectsState.status === 'error') subjectsState.retry();
+            }}
+          >
+            Try again
+          </Button>
+        </Card>
+      ) : loading ? (
+        <Card className="flex items-center justify-center gap-3 py-12 text-muted">
+          <Spinner className="h-5 w-5 text-accent" /> Loading your revisions…
+        </Card>
+      ) : (
+        <>
+          <RevisionTodayCard today={today.data} busyId={planner.busyId} error={planner.error} onDone={planner.markDone} onUndo={planner.undo} />
+          <AddTopicForm subjects={subjectsState.subjects} onAdd={planner.addTopic} />
+          <TopicList
+            topics={topics.data.topics}
+            onRename={planner.renameTopic}
+            onDelete={planner.deleteTopic}
+            emptyText="No topics yet. Add what you studied today, or tell us after a session, and we'll plan your revisions."
+          />
+          <p className="flex gap-2 px-1 text-sm text-muted">
+            <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Your supporters can see your topics and revision progress (read-only).</span>
+          </p>
+        </>
+      )}
     </div>
   );
 }

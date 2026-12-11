@@ -35,3 +35,9 @@ export async function sendBoost(studentId, body) {
   const { data } = await api.post(`/supporter/students/${studentId}/boosts`, body);
   return data;
 }
+
+/** A linked student's revision planner, read-only → { today: { date, due, doneToday, upcomingThisWeek }, topics } */
+export async function getStudentRevisions(studentId, { signal } = {}) {
+  const { data } = await api.get(`/supporter/students/${studentId}/revisions`, { signal });
+  return data;
+}

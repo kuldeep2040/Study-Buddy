@@ -7,6 +7,7 @@ const CAN = [
   "Today's total study time, your daily goal and how close you are to it",
   'This week: hours per day and per subject',
   'Your full study history (days, totals, subjects and sessions), including days before they linked',
+  'Your revision planner: your topics and which revisions are done, due or late',
   'A Telegram message when you start, pause, resume or stop studying, and at each Pomodoro break, if they connected Telegram',
 ];
 

@@ -24,6 +24,7 @@ import SoloBanner from '../components/home/SoloBanner.jsx';
 import QuoteCard from '../components/home/QuoteCard.jsx';
 import BoostList from '../components/home/BoostList.jsx';
 import BoostToast from '../components/home/BoostToast.jsx';
+import RevisionDueCard from '../components/home/RevisionDueCard.jsx';
 import { useBoosts } from '../hooks/useBoosts.js';
 import LinkNotices from '../components/links/LinkNotices.jsx';
 
@@ -72,6 +73,7 @@ export default function HomePage() {
       <BoostList boosts={boosts.boosts} total={boosts.total} onThank={boosts.thank} onDismiss={boosts.dismiss} />
       <BoostToast boost={boosts.fresh} onClose={boosts.closeFresh} onThank={boosts.thank} />
       {supporters && !hasSupporter && !locked && <SoloBanner />}
+      <RevisionDueCard />
 
       {failed ? (
         <Card className="space-y-3 text-center">
@@ -92,11 +94,12 @@ export default function HomePage() {
         </Card>
       ) : (
         <>
-          <GoalCard totalMinutes={today.totalMinutes} goalMinutes={settings.data.dailyGoalMinutes} />
           <StudyPanel study={study} subjects={subjectsState.subjects} settings={settings.data} locked={locked} onEditSubjects={() => setEditingSubjects(true)} />
           {editingSubjects && !study.activeSession && (
             <SubjectEditor subjectsState={subjectsState} onClose={() => setEditingSubjects(false)} />
           )}
+          <GoalCard totalMinutes={today.totalMinutes} goalMinutes={settings.data.dailyGoalMinutes} />
+
           <TodayCard sessions={study.todaySessions} now={today.now} />
         </>
       )}

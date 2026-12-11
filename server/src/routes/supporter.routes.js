@@ -5,6 +5,7 @@ import { Router } from 'express';
 import * as supporterController from '../controllers/supporter.controller.js';
 import * as historyController from '../controllers/history.controller.js';
 import * as boostController from '../controllers/boost.controller.js';
+import * as revisionController from '../controllers/revision.controller.js';
 import { sendBoostSchema } from '../validators/boost.schemas.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -31,6 +32,13 @@ supporterRouter.get(
   validate({ params: studentParamsSchema, query: historyQuerySchema }),
   requireLinkedStudent,
   historyController.ofLinkedStudent,
+);
+// The student's revision planner: due/late revisions + every topic's progress (owner: full list).
+supporterRouter.get(
+  '/students/:studentId/revisions',
+  validate({ params: studentParamsSchema }),
+  requireLinkedStudent,
+  revisionController.ofLinkedStudent,
 );
 // Send a boost (the supporter's own message; max BOOST_DAILY_LIMIT a day per student).
 supporterRouter.post(

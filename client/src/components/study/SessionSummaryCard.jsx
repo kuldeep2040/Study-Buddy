@@ -1,6 +1,7 @@
 // Shown after Stop (or when the app finds a session was auto-stopped while it was closed):
 // what he just did + where he stands for the day.
 import { AUTO_STOP_HOURS, formatDuration, todayIst } from '../../utils/format.js';
+import CoverTopicForm from './CoverTopicForm.jsx';
 
 /** The headline, by how the session ended. */
 function headline(session, percent) {
@@ -60,6 +61,7 @@ export default function SessionSummaryCard({ summary, onClose }) {
           ? `You studied ${formatDuration(todayTotalMinutes)} of your ${formatDuration(dailyGoalMinutes)} goal. Amazing!`
           : `${formatDuration(dailyGoalMinutes - todayTotalMinutes)} to go to reach ${dayWord} ${formatDuration(dailyGoalMinutes)} goal.`}
       </p>
+      {session.durationMinutes >= 1 && <CoverTopicForm session={session} />}
     </div>
   );
 }

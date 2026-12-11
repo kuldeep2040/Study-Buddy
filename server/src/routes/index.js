@@ -11,6 +11,7 @@ import { historyRouter } from './history.routes.js';
 import { telegramRouter } from './telegram.routes.js';
 import { boostRouter } from './boost.routes.js';
 import { pushRouter } from './push.routes.js';
+import { revisionRouter, topicRouter } from './revision.routes.js';
 
 export const apiRouter = Router();
 
@@ -30,3 +31,5 @@ apiRouter.use('/history', historyRouter);
 apiRouter.use('/telegram', telegramRouter);
 apiRouter.use('/boosts', boostRouter);
 apiRouter.use('/push', pushRouter);
+apiRouter.use('/topics', topicRouter);
+apiRouter.use('/revisions', revisionRouter);

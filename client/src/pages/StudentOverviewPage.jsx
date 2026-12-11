@@ -1,5 +1,5 @@
 // Supporter's READ-ONLY view of one student (matches the design): live status, today vs goal,
-// last session, this week, Telegram, "Send a boost" and the full history.
+// last session, this week, Telegram, "Send a boost", the revision planner and the full history.
 // If the link ended (e.g. stopped following on another device), the server answers 404 and we show a friendly message.
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -19,6 +19,7 @@ import TodayProgressCard from '../components/supporter/TodayProgressCard.jsx';
 import WeekCard from '../components/supporter/WeekCard.jsx';
 import TelegramUpdatesCard from '../components/supporter/TelegramUpdatesCard.jsx';
 import SendBoostCard from '../components/supporter/SendBoostCard.jsx';
+import StudentRevisions from '../components/supporter/StudentRevisions.jsx';
 
 export default function StudentOverviewPage() {
   const { studentId } = useParams();
@@ -87,6 +88,7 @@ export default function StudentOverviewPage() {
           )}
           <TelegramUpdatesCard linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} />
           <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} />
+          <StudentRevisions studentId={student.studentId} studentName={student.name} />
 
           <section className="space-y-3 pt-2" aria-label="History">
             <h2 className="px-1 text-lg font-bold text-ink">History</h2>
@@ -96,7 +98,7 @@ export default function StudentOverviewPage() {
           <p className="flex gap-2 px-1 text-sm text-muted">
             <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              You only see study time, subjects and goal progress, read-only. {student.name} shared their invite code with
+              You only see study time, subjects, goal progress and revision topics, read-only. {student.name} shared their invite code with
               you, and you can stop following any time.
             </span>
           </p>
