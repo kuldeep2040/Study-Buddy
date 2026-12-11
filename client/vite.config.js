@@ -11,7 +11,7 @@ export default defineConfig({
     // Makes the app installable on a phone ("Add to Home Screen").
     VitePWA({
       registerType: 'autoUpdate', // new versions install themselves on next visit
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'notification-badge.png'], // cached for offline use
       manifest: {
         name: 'Study Buddy',
         short_name: 'Study Buddy',

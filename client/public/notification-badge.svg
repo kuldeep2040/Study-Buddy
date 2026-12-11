@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 104 352 352">
+  <!-- Notification badge: Android draws this small status-bar icon in ONE colour (it uses only the
+       shape/transparency), so it's the logo's open book + clock as a white shape on transparent.
+       Rendered to notification-badge.png (96×96), which is what push-sw.js uses. -->
+  <defs>
+    <mask id="cut">
+      <rect x="0" y="0" width="512" height="512" fill="#fff"/>
+      <path d="M256 172v188" stroke="#000" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="384" cy="352" r="58" fill="#000"/>
+    </mask>
+    <mask id="hands">
+      <rect x="0" y="0" width="512" height="512" fill="#fff"/>
+      <path d="M384 326v28l16 12" stroke="#000" stroke-width="12" stroke-linecap="round" fill="none"/>
+    </mask>
+  </defs>
+  <path d="M256 168c-34-26-82-36-128-32v196c46-4 94 6 128 32 34-26 82-36 128-32V136c-46-4-94 6-128 32z" fill="#fff" mask="url(#cut)"/>
+  <circle cx="384" cy="352" r="46" fill="#fff" mask="url(#hands)"/>
+</svg>

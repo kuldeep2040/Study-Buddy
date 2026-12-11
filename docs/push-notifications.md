@@ -146,7 +146,7 @@ sendPushToUser(userId, { title, body, tag, kind }, { ttlSeconds, urgency })
 | `client/vite.config.js` | `workbox.importScripts: ['push-sw.js']` adds that file to the service worker the PWA plugin generates (`sw.js`). |
 | `client/src/utils/push.js` | Browser logic: can this device do push? Ask permission, subscribe, send the address to the server, unsubscribe. |
 | `client/src/hooks/usePushNotifications.js` | The card's state: on / off / blocked / "install first" … |
-| `client/src/components/settings/NotificationSettings.jsx` | Settings → **Notifications**: Turn on, Send a test, Turn off, "Show boost messages on the lock screen". |
+| `client/src/components/settings/NotificationSettings.jsx` | Settings → **Notifications**: Turn on (no Turn off: phone/browser settings), "Show boost messages on the lock screen". |
 | `client/src/context/AuthProvider.jsx` | On login/app start: re-sync this device. On logout: remove it. |
 | `server` `Settings.pushShowText` | The lock-screen switch (default **on**). Used in Step 4 for boosts. |
 
@@ -192,7 +192,7 @@ cd client && npm run build && npm run preview      # → http://localhost:4173  
 ```
 1. Open **http://localhost:4173** in Chrome, log in as a **student**, go to **Settings → Notifications**.
 2. **Turn on notifications** → click **Allow**. The first time can take a few seconds.
-3. **Send a test** → a "🔔 Study Buddy" notification appears (macOS: also check System Settings → Notifications → Google Chrome is allowed).
+3. ~~Send a test~~ (button removed on the owner's request, 2026-12-11: a real boost or Pomodoro alert proves it works). macOS: if nothing ever appears, check System Settings → Notifications → your browser is allowed.
 4. The real "app closed" test comes in **Step 4**: you close the tab, Didi sends a boost from a second browser, and the notification still appears.
 5. Try **Turn off**, then **Log out** while on: the device disappears from `pushsubscriptions` in MongoDB.
 
@@ -201,7 +201,7 @@ cd client && npm run build && npm run preview      # → http://localhost:4173  
 **Using Brave?** Brave switches off Google's push service by default (privacy), so "Turn on" fails with `AbortError: Registration failed - push service error`. Fix: `brave://settings/privacy` → turn on **"Use Google services for push messaging"** → restart Brave. The app now shows exactly this hint instead of "Something went wrong". Your **users** on Brave need the same switch; Chrome, Edge, Firefox and Safari work as they are.
 If you change code, run `npm run build` again. The page updates itself on the next load (`registerType: 'autoUpdate'`).
 
-### How it was tested (29 checks, headless Chrome)
+### How it was tested (29 checks, headless Chrome; at that time the card still had a "Send a test" button)
 Against the production build (`vite preview`): the service worker loads `push-sw.js`, turn on gives a real Google (`fcm.googleapis.com`) address that the server saved, **Send a test** really arrived through Google, simulated pushes (DevTools' "push" button) are hidden while the app is on screen but shown when the tab is hidden, same tag replaces, plain-text payloads still show, the lock-screen switch saves (and rejects non-true/false), Turn off and Logout remove the device on both sides, and an app start puts back a device the server lost. Also checked: `npm run dev` shows "Needs the built app".
 
 ---
@@ -315,3 +315,19 @@ Your local server runs the ticker (default `on`).
 ### How it was tested
 - **Server (22 checks, fake transport + time travel):** break saved at the exact end of the round, texts, tag, urgency high, TTLs (5 min / 15 min long break / 15 min break-over), no repeat on later ticks, three simultaneous checks → one "break over", no "break over" after an early "Start next round", long break after round 4, normal sessions ignored, the ticker sends on its own and stops when stopped.
 - **Real end to end (headless Chrome + Google):** with **no app open**, the real ticker saved the break and the 🍅 push arrived, then ⏰ replaced it, and only once; with the app open, the app switched to the break and no system notification appeared.
+
+---
+
+## Later changes (owner, 2026-12-11)
+
+### No "Send a test" and no "Turn off" buttons
+The card is now just **Turn on** plus the lock-screen switch. To stop notifications, the student uses the phone's or browser's own settings (the card says so). If they block them there, the browser drops the subscription, the push service answers 410, and our server deletes the device (Step 2). Logout still removes the device automatically. `POST /api/push/test` still exists, for troubleshooting only.
+
+### The status-bar icon (badge)
+On Android a notification has two pictures:
+| | Shown | Rules |
+|---|---|---|
+| `icon` | inside the notification, in colour | any picture: we use the app icon |
+| `badge` | tiny, in the **status bar** at the top | Android paints it in **one colour**, using only its **shape** (transparency) |
+
+We first used the app icon as the badge. It's a full square, so its shape is… a square, and phones showed a **white square**. Now the badge is `client/public/notification-badge.png` (96×96): the logo's open book + clock as a **white shape on transparent**. Its source is `notification-badge.svg`, rendered to PNG with headless Chrome. It's in `includeAssets`, so it's cached for offline use.

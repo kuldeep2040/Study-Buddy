@@ -15,7 +15,10 @@ export async function unsubscribe(req, res) {
   res.json(await pushService.removeSubscription(req.user, req.valid.body.endpoint));
 }
 
-/** "Send me a test notification" — so the student can check it works on this phone. */
+/**
+ * Sends a test notification to all of my devices. For troubleshooting only: the app has no
+ * button for it (owner's choice), but a developer can call it while logged in as the student.
+ */
 export async function test(req, res) {
   if (!pushService.getPushConfig().enabled) throw new AppError(503, 'Notifications are not set up on the server yet');
   const result = await pushService.sendPushToUser(

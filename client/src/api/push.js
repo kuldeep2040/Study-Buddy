@@ -18,9 +18,3 @@ export async function removePushSubscription(endpoint) {
   const { data } = await api.post('/push/unsubscribe', { endpoint }, { timeout: 5000 });
   return data;
 }
-
-/** Asks the server to send a test notification to all of my devices. → { sent, removed, failed } */
-export async function sendTestPush() {
-  const { data } = await api.post('/push/test');
-  return data;
-}

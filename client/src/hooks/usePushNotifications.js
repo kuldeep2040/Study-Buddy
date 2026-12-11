@@ -11,8 +11,7 @@
 // Re-checks when you come back to the tab (you may have changed the permission meanwhile).
 import { useCallback, useEffect, useState } from 'react';
 import { getErrorMessage } from '../api/client.js';
-import { sendTestPush } from '../api/push.js';
-import { describePushError, getDeviceSubscription, hasServiceWorker, loadPushConfig, pushSupport, turnOffPush, turnOnPush } from '../utils/push.js';
+import { describePushError, getDeviceSubscription, hasServiceWorker, loadPushConfig, pushSupport, turnOnPush } from '../utils/push.js';
 
 /** One line per status, for the collapsed Settings card. */
 export const PUSH_SUMMARY = {
@@ -82,26 +81,8 @@ export function usePushNotifications() {
     run(async () => {
       const result = await turnOnPush();
       setStatus(result);
-      if (result === 'on') setMessage({ tone: 'success', text: 'Notifications are on for this device ✓ Try "Send a test".' });
       if (result === 'off') setMessage({ tone: 'error', text: 'Please tap "Allow" when the browser asks.' });
     });
 
-  const turnOff = () =>
-    run(async () => {
-      await turnOffPush();
-      setStatus('off');
-      setMessage({ tone: 'success', text: 'Notifications are off for this device.' });
-    });
-
-  const sendTest = () =>
-    run(async () => {
-      const { sent } = await sendTestPush();
-      setMessage(
-        sent > 0
-          ? { tone: 'success', text: 'Sent! It should pop up in a few seconds (on every device where you turned them on).' }
-          : { tone: 'error', text: "It didn't reach any device. Turn notifications off and on again, then retry." },
-      );
-    });
-
-  return { status, busy, message, turnOn, turnOff, sendTest };
+  return { status, busy, message, turnOn };
 }

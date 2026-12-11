@@ -31,14 +31,16 @@ async function handlePush(event) {
   windows.forEach((client) => client.postMessage({ type: 'push', kind }));
 
   // Exception: Apple. Safari cancels a site's notifications if a push arrives and nothing is
-  // shown, so on Apple's push service we always show it. (Test pushes are always shown too:
-  // the point of "Send a test" is to SEE one.)
+  // shown, so on Apple's push service we always show it. (Test pushes, sent only when
+  // troubleshooting via POST /api/push/test, are always shown too: the point is to SEE one.)
   if (visible.length > 0 && kind !== 'test' && !(await viaApple())) return;
 
   await self.registration.showNotification(message.title || 'Study Buddy', {
     body: message.body || '',
-    icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    icon: '/pwa-192x192.png', // the big coloured picture inside the notification
+    // The small status-bar icon. Android paints it in ONE colour using only its shape, so it must be
+    // a white shape on transparent (the app icon is a full square → it showed as a white square).
+    badge: '/notification-badge.png',
     // Same tag = the new notification REPLACES the old one (e.g. one timer alert at a time).
     tag: message.tag || 'study-buddy',
     renotify: true, // …but still buzz again for the replacement

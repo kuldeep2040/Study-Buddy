@@ -1,4 +1,4 @@
-// Settings → "Notifications": turn push on/off for THIS device, send a test, and choose whether
+// Settings → "Notifications": turn push on for THIS device, and choose whether
 // a boost's text is shown on the lock screen. `push` comes from usePushNotifications() (the page
 // uses it too, for the one-line summary).
 import { useState } from 'react';
@@ -93,14 +93,8 @@ export default function NotificationSettings({ push, settings, onSaved }) {
       {status === 'on' && (
         <>
           <p className="text-sm font-semibold text-success">✓ On for this device</p>
-          <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" loading={busy} onClick={push.sendTest}>
-              Send a test
-            </Button>
-            <Button variant="ghost" className="flex-1" disabled={busy} onClick={push.turnOff}>
-              Turn off
-            </Button>
-          </div>
+          {/* No "Turn off" button (owner's choice). The phone/browser settings can always block them. */}
+          <p className="text-sm text-muted">To stop them, turn off notifications for Study Buddy in your phone or browser settings.</p>
         </>
       )}
 
