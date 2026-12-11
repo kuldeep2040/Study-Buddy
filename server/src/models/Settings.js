@@ -37,6 +37,9 @@ const settingsSchema = new mongoose.Schema(
     // default: () => ({}) creates the sub-document, so the four defaults above are filled in.
     pomodoro: { type: pomodoroSettingsSchema, default: () => ({}) },
     soundEnabled: { type: Boolean, default: true }, // beep at each Pomodoro change (on this account)
+    // Push notifications: show a boost's actual text on the lock screen (true), or just
+    // "You got a boost 💪" (false), for privacy when others can see the phone.
+    pushShowText: { type: Boolean, default: true },
   },
   { timestamps: true },
 );

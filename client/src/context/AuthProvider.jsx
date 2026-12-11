@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthContext } from './authContext.js';
 import * as authApi from '../api/auth.js';
 import { api } from '../api/client.js';
+import { forgetDeviceOnLogout, syncPushSubscription } from '../utils/push.js';
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -66,6 +67,13 @@ export default function AuthProvider({ children }) {
     return () => api.interceptors.response.eject(interceptorId);
   }, []);
 
+  // A student with notifications on: tell the server this device's current push address
+  // (it may have changed since last time). Runs once per login / app start. Does nothing otherwise.
+  const pushUserId = user?.role === 'student' ? user.id : null;
+  useEffect(() => {
+    if (pushUserId) syncPushSubscription();
+  }, [pushUserId]);
+
   const login = useCallback(async (credentials) => {
     const loggedInUser = await authApi.login(credentials);
     setUser(loggedInUser);
@@ -80,6 +88,9 @@ export default function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
+      // First (while still logged in): remove this device's push address, so whoever logs in
+      // here next doesn't receive our notifications.
+      await forgetDeviceOnLogout();
       await authApi.logout();
     } finally {
       setUser(null); // even if the request fails, log out locally

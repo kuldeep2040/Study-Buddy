@@ -3,7 +3,7 @@
 This guide explains how Study Buddy sends notifications to a phone **even when the app is closed**.
 It is written step by step, in the same order the feature was built.
 
-> **Status:** Steps 1–2 are done (keys; saving devices + sending on the server). Steps 3–6 are added as they are built.
+> **Status:** Steps 1–3 are done (keys; saving devices + sending on the server; the phone side: service worker + Settings → Notifications). Steps 4–6 are added as they are built.
 
 ---
 
@@ -134,3 +134,72 @@ sendPushToUser(userId, { title, body, tag, kind }, { ttlSeconds, urgency })
 
 ### How it was tested (42 checks)
 `setDeliverForTests()` swaps the real network call for a fake one, but the fake still calls `web-push`'s `generateRequestDetails()`. So the test checks the **real** request: the `Authorization: vapid …` header with our public key, the `aes128gcm` encrypted body (the text "Keep going" is *not* readable in it), TTL and urgency. Plus: 404/410 deletes the device, 500 keeps it, nothing ever throws, and all the SSRF and ownership cases above.
+
+---
+
+## Step 3: The phone side 📱
+
+### The pieces
+| File | Job |
+|---|---|
+| `client/public/push-sw.js` | Runs **inside the service worker**. Shows the notification when a push arrives, opens the app when you tap it. |
+| `client/vite.config.js` | `workbox.importScripts: ['push-sw.js']` adds that file to the service worker the PWA plugin generates (`sw.js`). |
+| `client/src/utils/push.js` | Browser logic: can this device do push? Ask permission, subscribe, send the address to the server, unsubscribe. |
+| `client/src/hooks/usePushNotifications.js` | The card's state: on / off / blocked / "install first" … |
+| `client/src/components/settings/NotificationSettings.jsx` | Settings → **Notifications**: Turn on, Send a test, Turn off, "Show boost messages on the lock screen". |
+| `client/src/context/AuthProvider.jsx` | On login/app start: re-sync this device. On logout: remove it. |
+| `server` `Settings.pushShowText` | The lock-screen switch (default **on**). Used in Step 4 for boosts. |
+
+### What is a service worker, again?
+A small script the browser keeps **for our site**, separate from the page. It can run when **no tab is open**: when a push arrives, the browser wakes it up, it runs our `push` listener for a moment, and goes back to sleep. That's the only way a website can show a notification while closed.
+
+### Turning it on, step by step (`turnOnPush`)
+```
+tap "Turn on notifications"
+  1. GET /api/push/config            → { enabled, publicKey }
+  2. Notification.requestPermission() → the browser's "Allow notifications?" (needs a tap!)
+  3. wait for the service worker
+  4. pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey })
+        → the browser asks Google/Apple/Mozilla for an address for this device
+  5. POST /api/push/subscribe { subscription }   → saved on the server (Step 2)
+```
+- **`userVisibleOnly: true`** is a promise: "every push will show a notification". Browsers refuse silent background pushes (they could be used for tracking).
+- If the device was signed up with an **old public key** (the server's keys changed), that address is useless, so we unsubscribe and subscribe again.
+
+### When a push arrives (`push-sw.js`)
+1. Read the JSON `{ title, body, tag, kind }` (if it isn't JSON, show the plain text).
+2. **Is the app open on screen?** Then the app shows its own alert (toast, chime), so we **don't** pop a second notification. We send the app a message `{ type: 'push', kind }` instead.
+3. Two exceptions, always shown: a **test** push (the point is to see it), and anything that came through **Apple** (Safari takes away a site's notification permission if a push arrives and nothing is shown).
+4. `tag` = same tag replaces the old notification; `renotify: true` = still buzz again.
+
+**Tap on a notification** → focus the open app (or open it) on a fixed page: `/settings` for the test, `/` for everything else. We never open a URL that came inside a message.
+
+### Keeping the server's copy right
+- **App start (logged-in student):** `syncPushSubscription()` re-sends this device's current address. It fixes: the browser renewed the address, the server's keys changed, or the server deleted it. It never asks for permission.
+- **`pushsubscriptionchange`:** the rare event when the browser itself replaces the address (mostly Firefox). The service worker sends the new one straight to the server.
+- **Logout:** first remove the device (server *and* browser), *then* log out. Otherwise the next person who logs in on this browser would get our notifications. (Waits at most 5 s, so logout can't hang.)
+
+### iPhone / iPad 🍎
+Push works only in the **installed** app (Safari → Share → **Add to Home Screen**), on **iOS 16.4+**, on the real **https** site. In Safari's normal tab the card shows these install steps instead of the button.
+
+### 🧪 Test it on your laptop
+The service worker **does not exist in `npm run dev`** (the card says "Needs the built app"). Use the production build:
+```bash
+# terminal 1 (your normal server, with VAPID keys in server/.env)
+cd server && npm run dev
+# terminal 2
+cd client && npm run build && npm run preview      # → http://localhost:4173  (/api still goes to :5000)
+```
+1. Open **http://localhost:4173** in Chrome, log in as a **student**, go to **Settings → Notifications**.
+2. **Turn on notifications** → click **Allow**. The first time can take a few seconds.
+3. **Send a test** → a "🔔 Study Buddy" notification appears (macOS: also check System Settings → Notifications → Google Chrome is allowed).
+4. The real "app closed" test comes in **Step 4**: you close the tab, Didi sends a boost from a second browser, and the notification still appears.
+5. Try **Turn off**, then **Log out** while on: the device disappears from `pushsubscriptions` in MongoDB.
+
+`localhost` counts as a secure site, so this is **real** push through Google, the same as production.
+
+**Using Brave?** Brave switches off Google's push service by default (privacy), so "Turn on" fails with `AbortError: Registration failed - push service error`. Fix: `brave://settings/privacy` → turn on **"Use Google services for push messaging"** → restart Brave. The app now shows exactly this hint instead of "Something went wrong". Your **users** on Brave need the same switch; Chrome, Edge, Firefox and Safari work as they are.
+If you change code, run `npm run build` again. The page updates itself on the next load (`registerType: 'autoUpdate'`).
+
+### How it was tested (29 checks, headless Chrome)
+Against the production build (`vite preview`): the service worker loads `push-sw.js`, turn on gives a real Google (`fcm.googleapis.com`) address that the server saved, **Send a test** really arrived through Google, simulated pushes (DevTools' "push" button) are hidden while the app is on screen but shown when the tab is hidden, same tag replaces, plain-text payloads still show, the lock-screen switch saves (and rejects non-true/false), Turn off and Logout remove the device on both sides, and an app start puts back a device the server lost. Also checked: `npm run dev` shows "Needs the built app".

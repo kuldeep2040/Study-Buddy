@@ -35,6 +35,7 @@ export const updateSettingsSchema = z
         .max(8, { error: 'At most 8 rounds before a long break' }),
     }),
     soundEnabled: z.boolean({ error: 'Must be true or false' }),
+    pushShowText: z.boolean({ error: 'Must be true or false' }),
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, { error: 'Nothing to update' });

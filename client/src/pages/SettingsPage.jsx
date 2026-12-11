@@ -9,6 +9,7 @@ import { getErrorMessage } from '../api/client.js';
 import { usePolledData } from '../hooks/usePolledData.js';
 import { useSubjects } from '../hooks/useSubjects.js';
 import { useTheme } from '../hooks/useTheme.js';
+import { PUSH_SUMMARY, usePushNotifications } from '../hooks/usePushNotifications.js';
 import { daysUntil, formatDuration } from '../utils/format.js';
 import { prettyCode } from '../utils/share.js';
 import Card from '../components/ui/Card.jsx';
@@ -23,6 +24,7 @@ import StudyRulesSettings from '../components/settings/StudyRulesSettings.jsx';
 import SharingInfo from '../components/settings/SharingInfo.jsx';
 import AppearanceSettings from '../components/settings/AppearanceSettings.jsx';
 import FocusTimerSettings from '../components/settings/FocusTimerSettings.jsx';
+import NotificationSettings from '../components/settings/NotificationSettings.jsx';
 import SubjectEditor from '../components/study/SubjectEditor.jsx';
 
 const THEME_LABEL = { auto: 'Auto (follows your device)', light: 'Light', dark: 'Dark' };
@@ -38,6 +40,7 @@ export default function SettingsPage() {
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
   const subjectsState = useSubjects();
   const { preference } = useTheme();
+  const push = usePushNotifications();
   const location = useLocation();
   // Came from the profile menu's "Invite a supporter": open that section and scroll to it.
   const openInvite = location.state?.open === 'invite';
@@ -116,6 +119,10 @@ export default function SettingsPage() {
         summary={`${settings.data.pomodoro.focusMinutes} / ${settings.data.pomodoro.shortBreakMinutes} / ${settings.data.pomodoro.longBreakMinutes} min · long break every ${settings.data.pomodoro.roundsBeforeLongBreak} rounds · sound ${settings.data.soundEnabled ? 'on' : 'off'}`}
       >
         <FocusTimerSettings settings={settings.data} onSaved={settings.setData} />
+      </CollapsibleCard>
+
+      <CollapsibleCard title="Notifications" summary={PUSH_SUMMARY[push.status]}>
+        <NotificationSettings push={push} settings={settings.data} onSaved={settings.setData} />
       </CollapsibleCard>
 
       <CollapsibleCard title="Study rules" summary={`Require a supporter before studying: ${settings.data.requireSupporterBeforeStudy ? 'on' : 'off'}`}>

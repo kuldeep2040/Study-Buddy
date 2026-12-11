@@ -32,6 +32,7 @@ function toSettingsView(settings) {
       roundsBeforeLongBreak: settings.pomodoro.roundsBeforeLongBreak,
     },
     soundEnabled: settings.soundEnabled,
+    pushShowText: settings.pushShowText,
   };
 }
 

@@ -29,6 +29,10 @@ export default defineConfig({
       workbox: {
         // The service worker must NEVER answer /api calls with the cached app page.
         navigateFallbackDenylist: [/^\/api/],
+        // Adds our own code to the generated service worker: showing push notifications
+        // (public/push-sw.js). Note: the service worker only exists in a BUILD (npm run build +
+        // npm run preview, or the deployed site), not in `npm run dev`.
+        importScripts: ['push-sw.js'],
       },
     }),
   ],
