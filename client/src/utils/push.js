@@ -173,6 +173,21 @@ export function describePushError(error) {
   return `Couldn’t turn on notifications (${error.message || error.name}).`;
 }
 
+/**
+ * The login ended WITHOUT a proper logout (it expired, or this account is gone), or a supporter
+ * logged in on a device a student used before: stop receiving the old account's pushes here.
+ * Browser side only — we can't ask the server as that user anymore; the server deletes the address
+ * by itself the next time the push service answers "gone". Never throws.
+ */
+export async function dropDeviceSubscription() {
+  try {
+    const subscription = await getDeviceSubscription();
+    await subscription?.unsubscribe();
+  } catch {
+    /* nothing to drop, or no service worker */
+  }
+}
+
 /** At logout: remove this device, so the next person who logs in here doesn't get our pushes. */
 export async function forgetDeviceOnLogout() {
   try {

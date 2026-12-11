@@ -37,6 +37,7 @@ export async function disconnect(supporter, linkId) {
   link.telegramConnectedAt = undefined;
   link.telegramConnectCode = undefined;
   link.telegramConnectExpiresAt = undefined;
+  link.telegramDisconnectedAt = new Date(); // so a later "connect" for another student doesn't undo this
   await link.save();
   return { message: 'Telegram disconnected' };
 }
@@ -61,7 +62,13 @@ export async function replyToUpdate(update) {
   const chatId = message?.chat?.id;
   if (!chatId || typeof message.text !== 'string') return null;
 
-  // "/start <code>" (also "/start@MyBot <code>" in groups)
+  // Updates are personal (and boosts are sent in the supporter's name), so only a private chat
+  // with the bot may connect — never a group, where every member would see and could tap.
+  if (message.chat.type && message.chat.type !== 'private') {
+    return { chatId, text: '🔒 Please connect me in a private chat: open a chat with me directly and try again.' };
+  }
+
+  // "/start <code>" (also "/start@MyBot <code>")
   const match = message.text.trim().match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{16,64})$/);
   if (!match) {
     // A plain "/start" or any other text: no code, so we can't tell which student it's about.
@@ -75,7 +82,7 @@ export async function replyToUpdate(update) {
     { telegramConnectCode: match[1], telegramConnectExpiresAt: { $gt: new Date() }, status: { $in: OPEN } },
     {
       $set: { telegramChatId: String(chatId), telegramConnectedAt: new Date() },
-      $unset: { telegramConnectCode: 1, telegramConnectExpiresAt: 1 }, // single use
+      $unset: { telegramConnectCode: 1, telegramConnectExpiresAt: 1, telegramDisconnectedAt: 1 }, // single use
     },
     { returnDocument: 'after' },
   );
@@ -88,9 +95,10 @@ export async function replyToUpdate(update) {
     return { chatId, text };
   }
 
-  // Connect once, reuse everywhere: give the same chat to this supporter's other open links that have none.
+  // Connect once, reuse everywhere: give the same chat to this supporter's other open links that have
+  // none — except links they turned Telegram off for on purpose (telegramDisconnectedAt).
   await SupportLink.updateMany(
-    { supporterId: link.supporterId, status: { $in: OPEN }, telegramChatId: null },
+    { supporterId: link.supporterId, status: { $in: OPEN }, telegramChatId: null, telegramDisconnectedAt: null },
     { $set: { telegramChatId: String(chatId), telegramConnectedAt: new Date() } },
   );
 

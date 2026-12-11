@@ -37,7 +37,8 @@ export async function createBoost({ supporterId, studentId, preset = null, text 
     throw new AppError(429, `You've sent ${BOOST_DAILY_LIMIT} boosts today. You can send more tomorrow 🙂`);
   }
 
-  const boostText = preset ? BOOST_PRESETS[preset] : text;
+  // Object.hasOwn: a forged key like "constructor" must not be read from Object's prototype.
+  const boostText = preset ? (Object.hasOwn(BOOST_PRESETS, preset) ? BOOST_PRESETS[preset] : null) : text;
   if (!boostText) throw new AppError(400, 'Pick a ready-made boost or write your own');
 
   const boost = await Boost.create({ studentId, supporterId, linkId: link._id, preset, text: boostText, source });

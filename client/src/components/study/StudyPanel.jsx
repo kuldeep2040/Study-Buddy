@@ -160,6 +160,10 @@ export default function StudyPanel({ study, subjects, settings, locked, onEditSu
   return (
     <div className="space-y-4">
       {summary && !study.activeSession && <SessionSummaryCard summary={summary} onClose={() => setSummary(null)} />}
+      {/* Auto-stopped while the app was closed or in the background: say why the timer is gone. */}
+      {!summary && study.endedElsewhere && !study.activeSession && (
+        <SessionSummaryCard summary={study.endedElsewhere} onClose={study.clearEndedElsewhere} />
+      )}
       <Alert tone="error">{error}</Alert>
       {body}
     </div>

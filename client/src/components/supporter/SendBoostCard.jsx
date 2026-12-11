@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { sendBoost } from '../../api/supporter.js';
 import { getErrorMessage } from '../../api/client.js';
 import { BOOST_PRESETS, BOOST_MAX_LENGTH } from '../../utils/boostPresets.js';
+import { todayIst } from '../../utils/format.js';
 import Card from '../ui/Card.jsx';
 import Button from '../ui/Button.jsx';
 import Alert from '../ui/Alert.jsx';
@@ -15,10 +16,17 @@ export default function SendBoostCard({ studentId, studentName, boosts = { sentT
   const [choice, setChoice] = useState(null); // a preset key, CUSTOM, or null
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(null); // { text, remainingToday }
+  const [sent, setSent] = useState(null); // { text } — for the "Sent!" message
+  const [lastSend, setLastSend] = useState(null); // { countAfter, date } — survives picking the next chip
   const [error, setError] = useState('');
 
-  const remaining = sent ? sent.remainingToday : Math.max(0, boosts.dailyLimit - boosts.sentToday);
+  // The page's overview (re-checked every 20s) is the source of truth: it also counts boosts sent
+  // from Telegram, and starts again at 0 after midnight. Right after a send, the overview may not
+  // include it yet — then we use the server's count from the send itself, until the overview has
+  // caught up (its count includes our send) or the day has changed.
+  const fromOverview = Math.max(0, boosts.dailyLimit - boosts.sentToday);
+  const overviewIsBehind = lastSend && lastSend.date === todayIst() && boosts.sentToday < lastSend.countAfter;
+  const remaining = overviewIsBehind ? Math.max(0, boosts.dailyLimit - lastSend.countAfter) : fromOverview;
   const limitReached = remaining <= 0;
   const canSend = !limitReached && (choice === CUSTOM ? text.trim().length > 0 : Boolean(choice));
 
@@ -35,7 +43,8 @@ export default function SendBoostCard({ studentId, studentName, boosts = { sentT
     setError('');
     try {
       const result = await sendBoost(studentId, choice === CUSTOM ? { text: text.trim() } : { preset: choice });
-      setSent({ text: result.boost.text, remainingToday: result.remainingToday });
+      setSent({ text: result.boost.text });
+      setLastSend({ countAfter: boosts.dailyLimit - result.remainingToday, date: todayIst() });
       setChoice(null);
       setText('');
       onSent?.();

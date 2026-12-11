@@ -29,9 +29,28 @@ import SubjectEditor from '../components/study/SubjectEditor.jsx';
 
 const THEME_LABEL = { auto: 'Auto (follows your device)', light: 'Light', dark: 'Dark' };
 
+// The profile menu's "Invite a supporter" creates a code automatically — once per tap. The browser
+// keeps the menu's note (location.state) across a page refresh, so without this a refresh would
+// create ANOTHER code (e.g. right after you cancelled one). Remembered for this tab only.
+const AUTO_INVITE_KEY = 'studybuddy:autoInviteFor';
+function alreadyAutoInvited(locationKey) {
+  try {
+    return sessionStorage.getItem(AUTO_INVITE_KEY) === locationKey;
+  } catch {
+    return false;
+  }
+}
+function markAutoInvited(locationKey) {
+  try {
+    sessionStorage.setItem(AUTO_INVITE_KEY, locationKey);
+  } catch {
+    /* storage blocked: worst case, a refresh makes a new code */
+  }
+}
+
 function examSummary({ examName, examDate, dailyGoalMinutes }) {
   const days = examDate ? daysUntil(examDate) : null;
-  const when = days === null ? 'no date' : days > 0 ? `${days} days left` : days === 0 ? 'today' : 'date passed';
+  const when = days === null ? 'no date' : days > 0 ? `${days === 1 ? '1 day' : `${days} days`} left` : days === 0 ? 'today' : 'date passed';
   return `${examName || 'No exam set'} · ${when} · ${formatDuration(dailyGoalMinutes)} a day`;
 }
 
@@ -44,11 +63,17 @@ export default function SettingsPage() {
   const location = useLocation();
   // Came from the profile menu's "Invite a supporter": open that section and scroll to it.
   const openInvite = location.state?.open === 'invite';
+  const autoCreateInvite = openInvite && !alreadyAutoInvited(location.key);
   const ready = links.status === 'ready' && settings.status === 'ready';
 
   useEffect(() => {
     if (openInvite && ready) document.getElementById('invite')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [openInvite, ready, location.key]);
+
+  // Runs after the invite card's own effect (children first), which has already made the code.
+  useEffect(() => {
+    if (autoCreateInvite && ready) markAutoInvited(location.key);
+  }, [autoCreateInvite, ready, location.key]);
 
   if (links.status === 'loading' || settings.status === 'loading') {
     return (
@@ -102,7 +127,7 @@ export default function SettingsPage() {
           pendingInvite={pendingInvite}
           examName={settings.data.examName}
           onInviteChange={(invite) => links.setData((d) => ({ ...d, pendingInvite: invite }))}
-          autoCreate={openInvite}
+          autoCreate={autoCreateInvite}
         />
       </CollapsibleCard>
 

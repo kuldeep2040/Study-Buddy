@@ -106,11 +106,12 @@ export function notifyBreakEnded(student, session, round) {
   return notifySupporters(student.id, `🎯 ${student.name} started focus round ${round} of ${session.subject}`);
 }
 
-export function notifySessionStopped(student, session, todayTotalMinutes) {
+/** dayTotalMinutes = the total of the day the session STARTED on; isToday = false after midnight. */
+export function notifySessionStopped(student, session, dayTotalMinutes, isToday = true) {
   return notifySupporters(
     student.id,
     `✅ ${student.name} finished ${session.subject}. Studied ${formatDuration(session.durationMinutes)}. ` +
-      `Today's total: ${formatHoursMinutes(todayTotalMinutes)}`,
+      `${isToday ? "Today's" : "Yesterday's"} total: ${formatHoursMinutes(dayTotalMinutes)}`,
     boostButton(student.id),
   );
 }

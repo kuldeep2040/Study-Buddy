@@ -32,6 +32,11 @@ function toHttpError(err) {
   if (err.type === 'entity.too.large') {
     return { statusCode: 413, message: 'Request body is too large' };
   }
+  // Any other problem reading the body (unsupported charset/encoding, upload aborted…): the
+  // body parser marks it with a 4xx status. It's the request's fault, not a bug on our side.
+  if (err.type && err.status >= 400 && err.status < 500) {
+    return { statusCode: err.status, message: 'The request body could not be read' };
+  }
 
   // 3. Mongoose: a schema rule failed (backup for anything zod didn't catch)
   if (err instanceof mongoose.Error.ValidationError) {

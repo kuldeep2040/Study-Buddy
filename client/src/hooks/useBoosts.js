@@ -17,14 +17,17 @@ export function useBoosts({ soundEnabled = true, showText = true } = {}) {
   useEffect(() => onPushMessage((kind) => kind === 'boost' && refresh()), [refresh]);
   const [hiddenIds, setHiddenIds] = useState(() => new Set());
   const [fresh, setFresh] = useState(null);
-  const knownIds = useRef(null); // null = first answer not received yet
+  // When the newest boost we've already had was SENT (ms), null = first answer not received yet.
+  // We compare send times, not ids: the server lists only the 10 newest unseen boosts, so after
+  // a dismiss an OLDER one (the 11th) moves into the list — it's not new and mustn't "pop".
+  const newestKnownAt = useRef(null);
 
-  // Spot boosts we haven't seen in an earlier answer → show a toast, chime, notification.
+  // Spot boosts sent after everything we had → show a toast, chime, notification.
   useEffect(() => {
     if (!data) return;
-    const ids = data.boosts.map((b) => b.id);
-    if (knownIds.current) {
-      const newest = data.boosts.find((b) => !knownIds.current.has(b.id));
+    const sentAt = (boost) => Date.parse(boost.createdAt);
+    if (newestKnownAt.current !== null) {
+      const newest = data.boosts.find((b) => sentAt(b) > newestKnownAt.current); // list is newest first
       if (newest) {
         setFresh(newest);
         if (soundEnabled) playChime('focus');
@@ -37,7 +40,7 @@ export function useBoosts({ soundEnabled = true, showText = true } = {}) {
         });
       }
     }
-    knownIds.current = new Set([...(knownIds.current ?? []), ...ids]);
+    newestKnownAt.current = Math.max(newestKnownAt.current ?? 0, ...data.boosts.map(sentAt));
   }, [data, soundEnabled, showText]);
 
   const hide = useCallback((id) => {

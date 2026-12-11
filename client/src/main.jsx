@@ -5,18 +5,22 @@ import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App.jsx';
 import AuthProvider from './context/AuthProvider.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { initTheme } from './utils/theme.js';
 
 initTheme(); // light/dark (and keep following the phone's setting while on "Auto")
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {/* BrowserRouter enables page navigation (/, /login, /supporter…) without full reloads */}
-    <BrowserRouter>
-      {/* AuthProvider makes "who is logged in" available to every page */}
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    {/* A crash anywhere below shows a "Reload" screen instead of a blank page */}
+    <ErrorBoundary>
+      {/* BrowserRouter enables page navigation (/, /login, /supporter…) without full reloads */}
+      <BrowserRouter>
+        {/* AuthProvider makes "who is logged in" available to every page */}
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 );

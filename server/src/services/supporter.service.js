@@ -57,7 +57,7 @@ export async function getStudentOverview(studentId, linkId, supporterId) {
  */
 async function buildStudentOverview(student) {
   const [today, settings] = await Promise.all([getTodaySummary(student), getOrCreateSettings(student.id)]);
-  const running = today.sessions.find((s) => s.status === 'active');
+  const running = today.activeSession; // may have started yesterday (before midnight)
   const lastFinished = today.sessions.find((s) => s.status !== 'active'); // sessions are newest first
   return {
     studentId: student.id,

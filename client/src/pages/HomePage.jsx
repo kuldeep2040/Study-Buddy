@@ -39,8 +39,10 @@ export default function HomePage() {
   const boosts = useBoosts({ soundEnabled: settings.data?.soundEnabled ?? true, showText: settings.data?.pushShowText ?? true });
 
   const firstName = user.name.split(' ')[0];
+  // `failed` is checked FIRST: if the settings can't load, `settings.data` stays empty, and checking
+  // "loading" first would show "Loading your day…" forever with no way to retry.
+  const failed = study.status === 'error' || subjectsState.status === 'error' || (settings.status === 'error' && !settings.data);
   const loading = study.status === 'loading' || subjectsState.status === 'loading' || !settings.data;
-  const failed = study.status === 'error' || subjectsState.status === 'error' || settings.status === 'error';
 
   const supporters = links.data?.supporters ?? null;
   const hasSupporter = Boolean(supporters?.length);
@@ -71,11 +73,7 @@ export default function HomePage() {
       <BoostToast boost={boosts.fresh} onClose={boosts.closeFresh} onThank={boosts.thank} />
       {supporters && !hasSupporter && !locked && <SoloBanner />}
 
-      {loading ? (
-        <Card className="flex items-center justify-center gap-3 py-12 text-muted">
-          <Spinner className="h-5 w-5 text-accent" /> Loading your day…
-        </Card>
-      ) : failed ? (
+      {failed ? (
         <Card className="space-y-3 text-center">
           <p className="text-ink-soft">{study.error || subjectsState.error || 'Could not load your settings.'}</p>
           <Button
@@ -87,6 +85,10 @@ export default function HomePage() {
           >
             Try again
           </Button>
+        </Card>
+      ) : loading ? (
+        <Card className="flex items-center justify-center gap-3 py-12 text-muted">
+          <Spinner className="h-5 w-5 text-accent" /> Loading your day…
         </Card>
       ) : (
         <>

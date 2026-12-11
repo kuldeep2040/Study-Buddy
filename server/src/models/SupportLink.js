@@ -38,6 +38,10 @@ const supportLinkSchema = new mongoose.Schema(
     telegramConnectedAt: { type: Date },
     telegramConnectCode: { type: String },
     telegramConnectExpiresAt: { type: Date },
+    // Set when the supporter turned Telegram OFF for this link. "Connect once, reuse everywhere"
+    // skips such links, so connecting Telegram for another student doesn't switch this one back on.
+    // Cleared when they connect THIS link again.
+    telegramDisconnectedAt: { type: Date },
     // Set when the supporter taps "✍️ Write my own" in Telegram: their NEXT text message (within
     // 10 min) becomes a boost for this link's student. Cleared once used. See telegramBot.service.js.
     telegramBoostDraftAt: { type: Date },

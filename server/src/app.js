@@ -22,6 +22,10 @@ app.use(
     credentials: true, // …and it may send cookies
   }),
 );
+// Telegram's updates can be bigger than our own requests (a long message, a forwarded post), and a
+// 413 there would make Telegram retry the same update over and over. The general parser below
+// then skips this request, because its body is already parsed.
+app.use('/api/telegram/webhook', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '10kb' })); // parse JSON bodies; small limit = no huge payloads
 app.use(cookieParser()); // fills req.cookies
 

@@ -19,8 +19,11 @@ export const signupSchema = z.object({
   password: z
     .string({ error: 'Please enter a password' })
     .min(8, { error: 'Password must be at least 8 characters' })
-    // bcrypt only looks at the first 72 bytes of a password, so we cap it there.
-    .max(72, { error: 'Password must be at most 72 characters' }),
+    // bcrypt only looks at the first 72 BYTES of a password (anything after is silently ignored).
+    // English letters are 1 byte each, but Hindi or accented letters take 2–3, so count bytes.
+    .refine((password) => new TextEncoder().encode(password).length <= 72, {
+      error: 'Password is too long: use at most 72 letters (fewer if it has Hindi or accented letters)',
+    }),
   role: z.enum(ROLES, { error: 'Please choose whether you are a student or a supporter' }),
 });
 

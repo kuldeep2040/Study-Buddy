@@ -1,14 +1,16 @@
 // Day-by-day study history, newest first, with "Show older days".
 // `fetchPage({ before, signal })` loads one page — the student's own or a linked student's,
 // so both sides always see exactly the same thing.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '../../api/client.js';
 import Card from '../ui/Card.jsx';
 import Button from '../ui/Button.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import HistoryDay from './HistoryDay.jsx';
 
-export default function HistoryList({ fetchPage, emptyText = 'No study sessions yet.' }) {
+// `refreshKey` (optional): when it changes, the newest page is loaded again quietly (e.g. after a
+// session ended), keeping any older days already opened with "Show older days".
+export default function HistoryList({ fetchPage, emptyText = 'No study sessions yet.', refreshKey }) {
   const [days, setDays] = useState([]);
   const [nextBefore, setNextBefore] = useState(null);
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
@@ -32,6 +34,23 @@ export default function HistoryList({ fetchPage, emptyText = 'No study sessions 
       });
     return () => controller.abort();
   }, [fetchPage]);
+
+  const lastRefreshKey = useRef(refreshKey);
+  useEffect(() => {
+    if (refreshKey === undefined || refreshKey === lastRefreshKey.current) return undefined;
+    lastRefreshKey.current = refreshKey;
+    const controller = new AbortController();
+    fetchPage({ signal: controller.signal })
+      .then((page) => {
+        if (controller.signal.aborted) return;
+        // Days before page.nextBefore belong to older pages: keep the ones already loaded.
+        setDays((current) => [...page.days, ...(page.nextBefore ? current.filter((d) => d.date < page.nextBefore) : [])]);
+        setNextBefore((current) => (current && page.nextBefore && current < page.nextBefore ? current : page.nextBefore));
+        setStatus('ready');
+      })
+      .catch(() => {}); // a quiet refresh: keep showing what we have
+    return () => controller.abort();
+  }, [refreshKey, fetchPage]);
 
   async function loadOlder() {
     setLoadingMore(true);

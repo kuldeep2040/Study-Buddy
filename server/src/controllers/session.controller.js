@@ -29,6 +29,11 @@ export async function active(req, res) {
   res.json({ session, serverTime: serverTime() });
 }
 
+export async function summary(req, res) {
+  const result = await sessionService.getSessionSummary(req.user, req.valid.params.sessionId);
+  res.json({ ...result, serverTime: serverTime() });
+}
+
 export async function today(req, res) {
   const summary = await sessionService.getTodaySummary(req.user);
   res.json({ ...summary, serverTime: serverTime() });

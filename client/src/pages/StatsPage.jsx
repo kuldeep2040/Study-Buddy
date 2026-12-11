@@ -42,6 +42,8 @@ export default function StatsPage() {
   const history = useWeekHistory(getMyHistory);
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
   const goalMinutes = settings.data?.dailyGoalMinutes ?? 0;
+  // Settings couldn't load (and nothing to show yet): an error with "Try again", never endless "Loading…".
+  const settingsFailed = settings.status === 'error' && !settings.data;
 
   const week = useMemo(
     () => (history.data ? buildWeekStats(history.data.days, { today: todayIst(), goalMinutes }) : null),
@@ -56,15 +58,22 @@ export default function StatsPage() {
       </div>
       <SegmentedControl label="Range" options={RANGES} value={range} onChange={setRange} size="sm" />
 
-      {(history.status === 'loading' || (history.status === 'ready' && !settings.data)) && (
+      {!settingsFailed && (history.status === 'loading' || (history.status === 'ready' && !settings.data)) && (
         <Card className="flex items-center justify-center gap-3 py-12 text-muted">
           <Spinner className="h-5 w-5 text-accent" /> Loading your week…
         </Card>
       )}
-      {history.status === 'error' && (
+      {(history.status === 'error' || settingsFailed) && (
         <Card className="space-y-3 text-center">
-          <p className="text-ink-soft">{getErrorMessage(history.error)}</p>
-          <Button onClick={history.refresh}>Try again</Button>
+          <p className="text-ink-soft">{getErrorMessage(history.status === 'error' ? history.error : settings.error)}</p>
+          <Button
+            onClick={() => {
+              history.refresh();
+              settings.refresh();
+            }}
+          >
+            Try again
+          </Button>
         </Card>
       )}
 
@@ -98,7 +107,11 @@ export default function StatsPage() {
       <section className="space-y-3 pt-2" aria-label="History">
         <h2 className="px-1 text-lg font-bold text-ink">History</h2>
         {/* getMyHistory is a stable module function, so HistoryList won't reload in a loop */}
-        <HistoryList fetchPage={getMyHistory} emptyText="No sessions yet. Your history starts with your first Start! 🚀" />
+        <HistoryList
+          fetchPage={getMyHistory}
+          refreshKey={history.receivedAt} // re-checked together with the week (every 2 min / when you come back)
+          emptyText="No sessions yet. Your history starts with your first Start! 🚀"
+        />
       </section>
     </div>
   );

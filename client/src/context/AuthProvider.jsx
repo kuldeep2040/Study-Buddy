@@ -8,7 +8,41 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthContext } from './authContext.js';
 import * as authApi from '../api/auth.js';
 import { api } from '../api/client.js';
-import { forgetDeviceOnLogout, syncPushSubscription } from '../utils/push.js';
+import { dropDeviceSubscription, forgetDeviceOnLogout, syncPushSubscription } from '../utils/push.js';
+
+// "Log out" pressed while offline: the server never cleared the login cookie (and JavaScript can't
+// — it's httpOnly), so the next app start would log straight back in. We remember the unfinished
+// logout here and finish it before anything else on the next start.
+const PENDING_LOGOUT_KEY = 'studybuddy:pendingLogout';
+function hasPendingLogout() {
+  try {
+    return localStorage.getItem(PENDING_LOGOUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function setPendingLogout(pending) {
+  try {
+    if (pending) localStorage.setItem(PENDING_LOGOUT_KEY, '1');
+    else localStorage.removeItem(PENDING_LOGOUT_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** On app start: finish an unfinished logout first (→ null = logged out), else ask who is logged in. */
+async function checkWhoIsLoggedIn() {
+  if (hasPendingLogout()) {
+    try {
+      await authApi.logout();
+      setPendingLogout(false);
+    } catch {
+      /* still offline: stay logged out here, and try again next start */
+    }
+    return null;
+  }
+  return authApi.getMe();
+}
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -23,8 +57,7 @@ export default function AuthProvider({ children }) {
     // twice in development), ignore the late answer so it can't overwrite newer state.
     let ignore = false;
 
-    authApi
-      .getMe()
+    checkWhoIsLoggedIn()
       .then((me) => {
         if (ignore) return;
         setUser(me);
@@ -35,6 +68,8 @@ export default function AuthProvider({ children }) {
         if (error.response?.status === 401) {
           setUser(null); // simply not logged in — that's normal
           setStatus('ready');
+          // …but if this device still gets a (now logged-out) student's pushes, stop them.
+          dropDeviceSubscription();
         } else {
           setStatus('error'); // server unreachable
         }
@@ -60,6 +95,7 @@ export default function AuthProvider({ children }) {
         const url = error.config?.url || '';
         if (error.response?.status === 401 && !url.startsWith('/auth/')) {
           setUser(null);
+          dropDeviceSubscription(); // the expired login's pushes must not reach whoever logs in next
         }
         return Promise.reject(error);
       },
@@ -69,19 +105,26 @@ export default function AuthProvider({ children }) {
 
   // A student with notifications on: tell the server this device's current push address
   // (it may have changed since last time). Runs once per login / app start. Does nothing otherwise.
+  // A supporter on a device a student used before: drop that student's leftover push address.
   const pushUserId = user?.role === 'student' ? user.id : null;
+  const isSupporter = user?.role === 'supporter';
   useEffect(() => {
     if (pushUserId) syncPushSubscription();
   }, [pushUserId]);
+  useEffect(() => {
+    if (isSupporter) dropDeviceSubscription();
+  }, [isSupporter]);
 
   const login = useCallback(async (credentials) => {
     const loggedInUser = await authApi.login(credentials);
+    setPendingLogout(false); // a fresh login replaces any unfinished logout
     setUser(loggedInUser);
     return loggedInUser;
   }, []);
 
   const signup = useCallback(async (details) => {
     const newUser = await authApi.signup(details);
+    setPendingLogout(false);
     setUser(newUser);
     return newUser;
   }, []);
@@ -92,6 +135,8 @@ export default function AuthProvider({ children }) {
       // here next doesn't receive our notifications.
       await forgetDeviceOnLogout();
       await authApi.logout();
+    } catch {
+      setPendingLogout(true); // offline / server down: finish it on the next app start
     } finally {
       setUser(null); // even if the request fails, log out locally
     }

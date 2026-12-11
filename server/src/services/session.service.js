@@ -102,9 +102,12 @@ async function saveFinishedRoundBreak(student, session, nowMs) {
     { returnDocument: 'after' },
   );
   if (!updated) return (await Session.findById(session._id)) ?? session; // someone else saved it first
-  const breakMinutes = breakLengthMs(updated.pomodoro, clock.round) / MINUTE_MS;
-  inBackground(telegram.notifyBreakStarted(student, updated, clock.round, breakMinutes));
-  inBackground(pushRoundDone(student.id, updated, clock.round, breakMinutes)); // 🍅 to the student's devices
+  const breakMs = breakLengthMs(updated.pomodoro, clock.round);
+  inBackground(telegram.notifyBreakStarted(student, updated, clock.round, breakMs / MINUTE_MS));
+  // 🍅 to the student's devices — but only while the break is still running. If the server only
+  // noticed the round after the break was already over (it was asleep), "take a break" would be
+  // stale: the "⏰ Break over" push (notifyBreakOverIfDue, called right after this) says what matters.
+  if (nowMs < clock.pendingBreakAtMs + breakMs) inBackground(pushRoundDone(student.id, updated, clock.round, breakMs / MINUTE_MS));
   return updated;
 }
 
@@ -288,38 +291,64 @@ export async function stopSession(student) {
     throw new AppError(409, 'This session was already stopped');
   }
 
-  const [{ totalMinutes }, settings] = await Promise.all([getTodaySummary(student), getOrCreateSettings(student.id)]);
+  // A session counts for the day it STARTED on. So for a session that ran past midnight, the
+  // total that includes it is the previous day's — "today" would show 0 right after studying.
+  const now = new Date();
+  const [day, settings] = await Promise.all([summarizeDay(student, closed.startTime, now), getOrCreateSettings(student.id)]);
+  const isToday = day.date === toIstDateString(now);
 
   // No push to the student here: he's the one who just pressed Stop, and the app shows the summary.
   if (closed.status === 'auto-stopped') {
     inBackground(telegram.notifySessionAutoStopped(student, closed));
   } else {
-    inBackground(telegram.notifySessionStopped(student, closed, totalMinutes));
+    inBackground(telegram.notifySessionStopped(student, closed, day.totalMinutes, isToday));
   }
 
   // dailyGoalMinutes lets the app show "62% of your daily goal" on the summary card.
-  return { session: closed.toJSON(), todayTotalMinutes: totalMinutes, dailyGoalMinutes: settings.dailyGoalMinutes };
+  // date = the day the total belongs to (the app says "Yesterday" instead of "Today" when it differs).
+  return { session: closed.toJSON(), todayTotalMinutes: day.totalMinutes, date: day.date, dailyGoalMinutes: settings.dailyGoalMinutes };
 }
 
 /**
- * Today's (IST) sessions, newest first, and the total minutes including a running session.
+ * The sessions of the IST day containing `day`, newest first, and their total minutes
+ * (a running one counts up to `now`).
  * A session belongs to the day it STARTED on (a session from 11 pm to 1 am counts for the first day).
  */
-export async function getTodaySummary(student, now = new Date()) {
-  await getActiveSessionDoc(student, now); // auto-stop / save a finished round's break first
-
-  const { start, end } = getIstDayRange(now);
+async function summarizeDay(student, day, now) {
+  const { start, end } = getIstDayRange(day);
   const sessions = await Session.find({ userId: student.id, startTime: { $gte: start, $lt: end } }).sort({
     startTime: -1,
   });
-
-  const totalMinutes = sessions.reduce((sum, s) => sum + minutesOf(s, now), 0);
-
   return {
-    date: toIstDateString(now),
-    totalMinutes,
+    date: toIstDateString(day),
+    totalMinutes: sessions.reduce((sum, s) => sum + minutesOf(s, now), 0),
     sessions: sessions.map((s) => s.toJSON()),
   };
+}
+
+/**
+ * One of the student's OWN sessions + the total of the day it counts for — the same shape as the
+ * Stop reply, so the app can show the summary card for a session that ended while it was closed
+ * (auto-stopped after a long pause or 4 hours). 404 if it isn't his.
+ */
+export async function getSessionSummary(student, sessionId) {
+  const now = new Date();
+  await getActiveSessionDoc(student, now); // apply auto-stop first, so the answer is up to date
+  const session = await Session.findOne({ _id: sessionId, userId: student.id });
+  if (!session) throw new AppError(404, 'Session not found');
+  const [day, settings] = await Promise.all([summarizeDay(student, session.startTime, now), getOrCreateSettings(student.id)]);
+  return { session: session.toJSON(), todayTotalMinutes: day.totalMinutes, date: day.date, dailyGoalMinutes: settings.dailyGoalMinutes };
+}
+
+/**
+ * Today's (IST) sessions and total, plus `activeSession`: the running session whatever day it
+ * started on. (One started at 11:30 pm is still running at 12:30 am, but it's in YESTERDAY's
+ * list — so "is he studying right now?" must never be answered from today's list.)
+ */
+export async function getTodaySummary(student, now = new Date()) {
+  const active = await getActiveSessionDoc(student, now); // auto-stop / save a finished round's break first
+  const today = await summarizeDay(student, now, now);
+  return { ...today, activeSession: active ? active.toJSON() : null };
 }
 
 /**
@@ -334,19 +363,24 @@ export async function autoStopExpiredSessions(now = new Date()) {
 
   let closedCount = 0;
   for (const session of [...candidates, ...roundCandidates]) {
-    const user = await User.findById(session.userId).lean();
-    const student = user ? asStudent(user) : null;
+    // One broken session (odd data, a database hiccup) must not stop the job for everyone else.
+    try {
+      const user = await User.findById(session.userId).lean();
+      const student = user ? asStudent(user) : null;
 
-    if (autoStopDecision(session.toObject(), now.getTime())) {
-      const closed = await closeSession(session, now);
-      if (!closed) continue; // already closed by someone else
-      closedCount += 1;
-      // Awaited here (not background): the job has no user waiting, and we want messages sent before it returns.
-      // Telegram for the supporters + a push for the student (both at once).
-      if (student) await Promise.all([telegram.notifySessionAutoStopped(student, closed), pushSessionAutoStopped(student.id, closed)]);
-    } else if (student) {
-      const updated = await saveFinishedRoundBreak(student, session, now.getTime());
-      if (updated.mode === 'pomodoro') await notifyBreakOverIfDue(student, updated, now.getTime());
+      if (autoStopDecision(session.toObject(), now.getTime())) {
+        const closed = await closeSession(session, now);
+        if (!closed) continue; // already closed by someone else
+        closedCount += 1;
+        // Awaited here (not background): the job has no user waiting, and we want messages sent before it returns.
+        // Telegram for the supporters + a push for the student (both at once).
+        if (student) await Promise.all([telegram.notifySessionAutoStopped(student, closed), pushSessionAutoStopped(student.id, closed)]);
+      } else if (student) {
+        const updated = await saveFinishedRoundBreak(student, session, now.getTime());
+        if (updated.mode === 'pomodoro') await notifyBreakOverIfDue(student, updated, now.getTime());
+      }
+    } catch (error) {
+      console.error(`[job] auto-stop: session ${session._id} failed: ${error.message}`);
     }
   }
   return closedCount;

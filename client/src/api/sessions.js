@@ -33,7 +33,17 @@ export async function resumeSession() {
   return data;
 }
 
-/** → { session, todayTotalMinutes, dailyGoalMinutes, serverTime } */
+/**
+ * One of my sessions + the total of the day it counts for (same shape as stopSession). Used when the
+ * session this device last saw running has gone (auto-stopped while the app was closed).
+ * → { session, todayTotalMinutes, date, dailyGoalMinutes, serverTime }
+ */
+export async function getSessionSummary(sessionId) {
+  const { data } = await api.get(`/sessions/${sessionId}/summary`);
+  return data;
+}
+
+/** → { session, todayTotalMinutes, date, dailyGoalMinutes, serverTime } */
 export async function stopSession() {
   const { data } = await api.post('/sessions/stop');
   return data;

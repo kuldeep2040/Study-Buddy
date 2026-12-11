@@ -19,23 +19,31 @@ const STYLE = {
   other: { icon: 'ℹ️', box: 'bg-warn-soft text-warn-ink ring-warn-line', button: 'hover:bg-warn-soft' },
 };
 
-export default function LinkNotices({ notices, role, onDismissed }) {
-  if (!notices?.length) return null;
+// Notices dismissed during this visit. A list reload that was already on its way when "OK" was
+// tapped still contains the notice (the server hadn't saved the dismissal yet), so we keep hiding
+// it here instead of letting it flash back. Keyed by link AND kind: "joined" then "ended" are two messages.
+const dismissedHere = new Set();
+const noticeKey = (notice) => `${notice.linkId}:${notice.kind}`;
 
-  async function dismiss(linkId) {
-    onDismissed(linkId); // hide it right away; the server call can finish in the background
-    dismissNotice(linkId).catch(() => {});
+export default function LinkNotices({ notices, role, onDismissed }) {
+  const visible = (notices ?? []).filter((notice) => !dismissedHere.has(noticeKey(notice)));
+  if (!visible.length) return null;
+
+  async function dismiss(notice) {
+    dismissedHere.add(noticeKey(notice));
+    onDismissed(notice.linkId); // hide it right away; the server call can finish in the background
+    dismissNotice(notice.linkId).catch(() => {});
   }
 
   return (
     <div className="space-y-2">
-      {notices.map((notice) => {
+      {visible.map((notice) => {
         const style = STYLE[notice.kind] ?? STYLE.other;
         return (
           <div key={notice.linkId} role="status" className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm ring-1 ${style.box}`}>
             <span aria-hidden="true">{style.icon}</span>
             <p className="flex-1">{TEXT[role][notice.kind]?.(notice.name) ?? `${notice.name} ended the link.`}</p>
-            <button type="button" onClick={() => dismiss(notice.linkId)} className={`-my-2 min-h-11 shrink-0 rounded-lg px-2 font-medium ${style.button}`}>
+            <button type="button" onClick={() => dismiss(notice)} className={`-my-2 min-h-11 shrink-0 rounded-lg px-2 font-medium ${style.button}`}>
               OK
             </button>
           </div>

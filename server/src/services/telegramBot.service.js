@@ -127,7 +127,8 @@ async function decideCallback(cb, now) {
   }
 
   if (kind === 'p') {
-    if (!BOOST_PRESETS[presetKey]) return [answer(cb.id, 'This button is no longer used.')];
+    // Object.hasOwn: only the presets themselves — a forged "constructor" or "toString" must not match.
+    if (!Object.hasOwn(BOOST_PRESETS, presetKey)) return [answer(cb.id, 'This button is no longer used.')];
     const result = await sendBoostFromTelegram(link, { preset: presetKey });
     return [
       answer(cb.id, result.ok ? 'Sent! 💪' : result.text, !result.ok),
@@ -212,9 +213,29 @@ function asActions(reply) {
 
 /** Decides the Telegram calls for one update (no sending). Exported for tests. */
 export async function decideBotActions(update, now = new Date()) {
-  if (update?.callback_query) return decideCallback(update.callback_query, now);
-  if (update?.message) return decideMessage(update, now);
+  // Private chats only: in a group, every member would get the student's updates and could send
+  // boosts in the supporter's name.
+  const cb = update?.callback_query;
+  if (cb) {
+    if (isGroupChat(cb.message?.chat)) return [answer(cb.id, 'Please use me in a private chat.', true)];
+    return decideCallback(cb, now);
+  }
+  if (update?.message) {
+    if (isGroupChat(update.message.chat)) {
+      // Commands only (a group's normal chatter isn't for us) → one short explanation.
+      const text = update.message.text;
+      return typeof text === 'string' && text.startsWith('/')
+        ? [send(update.message.chat.id, '🔒 I only work in a private chat. Open a chat with me directly.')]
+        : [];
+    }
+    return decideMessage(update, now);
+  }
   return [];
+}
+
+/** Telegram chat types: 'private' (one person) | 'group' | 'supergroup' | 'channel'. */
+function isGroupChat(chat) {
+  return Boolean(chat?.type) && chat.type !== 'private';
 }
 
 /** Webhook entry point: decide, then make the calls one by one (order matters: answer, then edit). */

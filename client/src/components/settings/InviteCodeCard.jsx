@@ -7,8 +7,10 @@ import { prettyCode, whatsappInviteUrl } from '../../utils/share.js';
 import Button from '../ui/Button.jsx';
 import Alert from '../ui/Alert.jsx';
 
+/** "23 hours" / "1 hour" (never "1 hours"). */
 function hoursLeft(expiresAt) {
-  return Math.max(1, Math.ceil((Date.parse(expiresAt) - Date.now()) / 3600000));
+  const hours = Math.max(1, Math.ceil((Date.parse(expiresAt) - Date.now()) / 3600000));
+  return hours === 1 ? '1 hour' : `${hours} hours`;
 }
 
 // `autoCreate`: make a code right away if there isn't one (used by the profile menu's "Invite a supporter").
@@ -69,7 +71,7 @@ export default function InviteCodeCard({ pendingInvite, onInviteChange, examName
           <p className="font-mono text-3xl font-bold tracking-widest text-ink select-all" data-testid="invite-code">
             {prettyCode(pendingInvite.code)}
           </p>
-          <p className="text-sm text-muted">Works once · expires in {hoursLeft(pendingInvite.expiresAt)} hours</p>
+          <p className="text-sm text-muted">Works once · expires in {hoursLeft(pendingInvite.expiresAt)}</p>
           <a
             href={whatsappInviteUrl({ code: pendingInvite.code, examName })}
             target="_blank"
