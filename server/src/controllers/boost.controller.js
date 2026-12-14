@@ -1,4 +1,4 @@
-// Boosts. Student side: list / hide / thank. Supporter side: send (to a linked student).
+// Boosts. Student side: list / hide / reply (thank). Supporter side: send (to a linked student).
 import * as boostService from '../services/boost.service.js';
 
 // Student
@@ -7,6 +7,10 @@ export async function listMine(req, res) {
 }
 export async function markSeen(req, res) {
   res.json(await boostService.markSeen(req.user, req.valid.body.ids));
+}
+export async function reply(req, res) {
+  const { reply: quick, text } = req.valid.body;
+  res.json(await boostService.replyToBoost(req.user, req.valid.params.boostId, { quick: quick ?? null, text: text ?? null }));
 }
 export async function thank(req, res) {
   res.json(await boostService.thankBoost(req.user, req.valid.params.boostId));

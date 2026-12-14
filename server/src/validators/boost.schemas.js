@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { objectId } from './common.schemas.js';
-import { BOOST_PRESET_KEYS, BOOST_MAX_LENGTH } from '../utils/boostPresets.js';
+import { BOOST_PRESET_KEYS, BOOST_MAX_LENGTH, BOOST_REPLY_KEYS } from '../utils/boostPresets.js';
 
 /** A boost the supporter writes: trimmed, 1–120 characters. */
 export const boostText = z
@@ -25,3 +25,18 @@ export const markSeenSchema = z.object({
 });
 
 export const boostParamsSchema = z.object({ boostId: objectId('boost id') });
+
+/** POST /boosts/:boostId/reply → { reply: 'thanks' | 'okay' } OR { text } (the student's own words), never both. */
+export const replyBoostSchema = z
+  .object({
+    reply: z.enum(BOOST_REPLY_KEYS, { error: 'Unknown quick reply' }).optional(),
+    text: z
+      .string({ error: 'Please write a reply' })
+      .trim()
+      .min(1, { error: 'Please write a reply' })
+      .max(BOOST_MAX_LENGTH, { error: `A reply can be at most ${BOOST_MAX_LENGTH} characters` })
+      .optional(),
+  })
+  .refine((body) => (body.reply === undefined) !== (body.text === undefined), {
+    error: 'Pick a quick reply or write your own (one of the two)',
+  });

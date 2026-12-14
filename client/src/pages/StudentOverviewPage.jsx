@@ -22,6 +22,7 @@ import TodayProgressCard from '../components/supporter/TodayProgressCard.jsx';
 import WeekCard from '../components/supporter/WeekCard.jsx';
 import TelegramUpdatesCard from '../components/supporter/TelegramUpdatesCard.jsx';
 import SendBoostCard from '../components/supporter/SendBoostCard.jsx';
+import BoostReplies from '../components/supporter/BoostReplies.jsx';
 import StudentRevisions from '../components/supporter/StudentRevisions.jsx';
 import StudentMockTests from '../components/supporter/StudentMockTests.jsx';
 import ExamCountdownCard from '../components/stats/ExamCountdownCard.jsx';
@@ -110,6 +111,7 @@ export default function StudentOverviewPage() {
           {/* Always on top: who, what they're doing now, today, and the one thing you can DO (a boost). */}
           <StudentHeader student={student} serverTime={data.serverTime} receivedAt={receivedAt} />
           <TodayProgressCard student={student} serverTime={data.serverTime} receivedAt={receivedAt} />
+          <BoostReplies key={student.studentId} replies={student.boosts?.replies} studentId={student.studentId} studentName={student.name} />
           {boostOpen ? (
             <div className="space-y-2">
               <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} />

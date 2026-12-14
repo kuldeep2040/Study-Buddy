@@ -16,3 +16,13 @@ export const BOOST_PRESET_KEYS = Object.keys(BOOST_PRESETS);
 
 export const BOOST_MAX_LENGTH = 120; // characters, for a boost the supporter writes
 export const BOOST_DAILY_LIMIT = 10; // per supporter, per student, per IST day
+
+// The student's quick replies to a boost (owner, 2026-12-14: Thanks, Okay, or their own words).
+// One reply per boost; the supporter sees it in the app and on Telegram.
+export const BOOST_REPLIES = {
+  thanks: '❤️ Thanks',
+  okay: '👍 Okay',
+};
+
+export const BOOST_REPLY_KEYS = Object.keys(BOOST_REPLIES);
+// A reply the student writes is limited to BOOST_MAX_LENGTH too.

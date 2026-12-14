@@ -18,7 +18,7 @@ const CAN = [
 // Things supporters can DO (not data they see). Boosts: owner's decision 2026-12-10.
 const CAN_DO = [
   'Send you boosts: short encouraging messages (at most 10 a day each) that appear on your Home screen',
-  'When you tap ❤️ Thanks on a boost, that supporter gets a Telegram message saying thanks',
+  'When you reply to a boost (❤️ Thanks, 👍 Okay or your own words), that supporter sees your reply in the app and on Telegram',
 ];
 
 const CANNOT = [

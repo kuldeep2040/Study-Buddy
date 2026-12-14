@@ -116,9 +116,19 @@ export function notifySessionStopped(student, session, dayTotalMinutes, isToday 
   );
 }
 
-/** The student tapped ❤️ Thanks on a boost → tell the supporter who sent it (if they connected Telegram). */
-export function notifyBoostThanked(link, studentName, boostText) {
-  return notifyLinkSupporter(link, `❤️ ${studentName} says thanks for your boost: “${boostText}”`);
+/**
+ * The student replied to a boost → tell the supporter who sent it (if they connected Telegram).
+ *   ❤️ Rahul says thanks for your boost: “Keep going! 💪”
+ *   👍 Rahul replied “Okay” to your boost: “Chalo, padhai ka time! 📚”
+ *   💬 Rahul replied to your boost “Chalo, padhai ka time! 📚”:
+ *   Starting Physics in 10 min
+ */
+export function notifyBoostReplied(link, studentName, boostText, reply) {
+  let text;
+  if (reply.kind === 'thanks') text = `❤️ ${studentName} says thanks for your boost: “${boostText}”`;
+  else if (reply.kind === 'okay') text = `👍 ${studentName} replied “Okay” to your boost: “${boostText}”`;
+  else text = `💬 ${studentName} replied to your boost “${boostText}”:\n${reply.text}`;
+  return notifyLinkSupporter(link, text);
 }
 
 export function notifyLinkStarted(link, studentName) {

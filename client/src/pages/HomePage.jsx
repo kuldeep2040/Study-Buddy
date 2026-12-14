@@ -79,8 +79,8 @@ export default function HomePage() {
           onDismissed={(id) => links.setData((d) => ({ ...d, notices: d.notices.filter((n) => n.linkId !== id) }))}
         />
       )}
-      <BoostList boosts={boosts.boosts} total={boosts.total} onThank={boosts.thank} onDismiss={boosts.dismiss} />
-      <BoostToast boost={boosts.fresh} onClose={boosts.closeFresh} onThank={boosts.thank} />
+      <BoostList boosts={boosts.boosts} total={boosts.total} replied={boosts.replied} onReply={boosts.reply} onDismiss={boosts.dismiss} />
+      <BoostToast boost={boosts.fresh} onClose={boosts.closeFresh} onReply={boosts.reply} />
       {supporters && !hasSupporter && !locked && <SoloBanner />}
       <RevisionDueCard />
 

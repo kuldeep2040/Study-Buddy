@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 
 const SHOW_FOR_MS = 8000;
 
-export default function BoostToast({ boost, onClose, onThank }) {
+// ❤️ here = a quick "Thanks" reply; for 👍 Okay or own words, the boost is also in the list on Home.
+export default function BoostToast({ boost, onClose, onReply }) {
   useEffect(() => {
     if (!boost) return undefined;
     const id = setTimeout(onClose, SHOW_FOR_MS);
@@ -27,7 +28,7 @@ export default function BoostToast({ boost, onClose, onThank }) {
           <p className="text-xs font-semibold text-muted">Boost from {boost.supporterName}</p>
           <p className="truncate font-semibold text-ink">{boost.text}</p>
         </div>
-        <button type="button" onClick={() => onThank(boost.id)} className="min-h-11 shrink-0 rounded-2xl px-3 text-sm font-semibold text-ink hover:bg-surface-2">
+        <button type="button" onClick={() => onReply(boost, { reply: 'thanks' })} aria-label="Reply thanks" className="min-h-11 shrink-0 rounded-2xl px-3 text-sm font-semibold text-ink hover:bg-surface-2">
           ❤️
         </button>
         <button type="button" onClick={onClose} aria-label="Close" className="min-h-11 shrink-0 rounded-2xl px-2 text-sm text-muted hover:bg-surface-2">

@@ -4,10 +4,22 @@
 //
 //   supporter sends   → { text, preset?, source, seenAt: null }
 //   student sees it   → seenAt set (✕ or ❤️ Thanks)
-//   student thanks    → thankedAt set (and the supporter gets a Telegram "thanks")
+//   student replies   → reply set: ❤️ Thanks / 👍 Okay / their own words (ONCE per boost; the supporter
+//                       sees it in the app and gets it on Telegram). thankedAt = the older "Thanks only"
+//                       field, still set for a Thanks so old data and old app tabs keep working.
 import mongoose from 'mongoose';
 
 export const BOOST_SOURCES = ['app', 'telegram'];
+export const REPLY_KINDS = ['thanks', 'okay', 'text'];
+
+const replySchema = new mongoose.Schema(
+  {
+    kind: { type: String, enum: REPLY_KINDS, required: true },
+    text: { type: String, required: true, trim: true, minlength: 1, maxlength: 120 }, // what the supporter sees
+    at: { type: Date, required: true },
+  },
+  { _id: false },
+);
 
 const boostSchema = new mongoose.Schema(
   {
@@ -19,6 +31,7 @@ const boostSchema = new mongoose.Schema(
     source: { type: String, enum: BOOST_SOURCES, required: true },
     seenAt: { type: Date, default: null },
     thankedAt: { type: Date, default: null },
+    reply: { type: replySchema, default: null },
   },
   { timestamps: true },
 );

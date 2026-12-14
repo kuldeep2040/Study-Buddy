@@ -78,7 +78,7 @@ export default function SendBoostCard({ studentId, studentName, boosts = { sentT
           {remaining} left today
         </span>
       </div>
-      <p className="mt-1 text-sm text-muted">A quick note of encouragement. {studentName} sees it on their Home screen.</p>
+      <p className="mt-1 text-sm text-muted">A quick note of encouragement. {studentName} sees it on their Home screen and can reply.</p>
 
       <div className="mt-3 flex flex-wrap gap-2">
         {Object.entries(BOOST_PRESETS).map(([key, label]) => chip(key, label))}

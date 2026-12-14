@@ -1,10 +1,11 @@
 // Boosts: short encouraging messages from a supporter to a student they actively follow.
-// Used by the app (supporter route) and, later, by the Telegram bot — both call createBoost().
+// Used by the app (supporter route) and by the Telegram bot — both call createBoost().
+// The student can reply once to each boost (Thanks / Okay / own words): replyToBoost().
 import { Boost } from '../models/Boost.js';
 import { SupportLink } from '../models/SupportLink.js';
 import { AppError } from '../utils/AppError.js';
 import { getIstDayRange } from '../utils/time.js';
-import { BOOST_PRESETS, BOOST_DAILY_LIMIT } from '../utils/boostPresets.js';
+import { BOOST_PRESETS, BOOST_DAILY_LIMIT, BOOST_REPLIES } from '../utils/boostPresets.js';
 import * as telegram from './telegram.service.js';
 import { pushBoostReceived } from './studentPush.service.js';
 
@@ -76,26 +77,61 @@ export async function markSeen(student, ids, now = new Date()) {
 }
 
 /**
- * ❤️ Thanks — marks the boost seen + thanked, and tells the supporter on Telegram (if connected
- * and still following). Thanking twice is fine: the second time nothing happens.
+ * The student replies to a boost: a quick reply (`quick`: 'thanks' | 'okay') OR their own words
+ * (`text`, ≤120). ONCE per boost (owner's choice). It also marks the boost seen, and the supporter
+ * gets it on Telegram (if connected and still following) and sees it in the app (their boost card).
+ * → { reply: { kind, text, at } }. 409 if this boost already has a reply.
  */
-export async function thankBoost(student, boostId, now = new Date()) {
+export async function replyToBoost(student, boostId, { quick = null, text = null }, now = new Date()) {
   const boost = await Boost.findOne({ _id: boostId, studentId: student.id }).lean();
   if (!boost) throw new AppError(404, 'Boost not found');
-  if (boost.thankedAt) return { thanked: true };
+  // Object.hasOwn: a forged key like "constructor" must not be read from Object's prototype.
+  const replyText = quick ? (Object.hasOwn(BOOST_REPLIES, quick) ? BOOST_REPLIES[quick] : null) : text;
+  if (!replyText) throw new AppError(400, 'Pick a quick reply or write your own');
+  const reply = { kind: quick ?? 'text', text: replyText, at: now };
 
-  // "Only if not thanked yet" in the filter → a double tap can't send two Telegram messages.
+  // "Only if no reply yet" in the filter → a double tap (or two devices) can't send two replies.
+  // thankedAt: null too, for boosts thanked before replies existed.
   const updated = await Boost.findOneAndUpdate(
-    { _id: boostId, studentId: student.id, thankedAt: null },
-    { $set: { thankedAt: now, seenAt: boost.seenAt ?? now } },
+    { _id: boostId, studentId: student.id, reply: null, thankedAt: null },
+    { $set: { reply, seenAt: boost.seenAt ?? now, ...(reply.kind === 'thanks' ? { thankedAt: now } : {}) } },
   );
-  if (updated) {
-    inBackground(
-      SupportLink.findOne({ studentId: student.id, supporterId: boost.supporterId, status: 'active' })
-        .select('telegramChatId')
-        .lean()
-        .then((link) => telegram.notifyBoostThanked(link, student.name, boost.text)),
-    );
+  if (!updated) throw new AppError(409, 'You already replied to this boost');
+
+  inBackground(
+    SupportLink.findOne({ studentId: student.id, supporterId: boost.supporterId, status: 'active' })
+      .select('telegramChatId')
+      .lean()
+      .then((link) => telegram.notifyBoostReplied(link, student.name, boost.text, reply)),
+  );
+  return { reply };
+}
+
+/** Old "❤️ Thanks" endpoint = a Thanks reply. Thanking twice is fine (like before): no error. */
+export async function thankBoost(student, boostId, now = new Date()) {
+  try {
+    await replyToBoost(student, boostId, { quick: 'thanks' }, now);
+  } catch (error) {
+    if (error.statusCode !== 409) throw error;
   }
   return { thanked: true };
+}
+
+/**
+ * The student's latest replies to THIS supporter's boosts (for the supporter's boost card).
+ * Only what the student chose to send back — never whether a boost was seen or hidden.
+ * Boosts are auto-deleted a day after being seen (TTL), so this covers about the last day.
+ */
+export async function listRepliesForSupporter(supporterId, studentId, limit = 5) {
+  const boosts = await Boost.find({ supporterId, studentId, $or: [{ reply: { $ne: null } }, { thankedAt: { $ne: null } }] })
+    .sort({ updatedAt: -1 })
+    .limit(limit)
+    .select('text reply thankedAt')
+    .lean();
+  return boosts.map((boost) => ({
+    boostText: boost.text,
+    kind: boost.reply?.kind ?? 'thanks',
+    text: boost.reply?.text ?? BOOST_REPLIES.thanks,
+    at: boost.reply?.at ?? boost.thankedAt,
+  }));
 }

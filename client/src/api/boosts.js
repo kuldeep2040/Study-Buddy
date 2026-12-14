@@ -13,8 +13,11 @@ export async function markBoostsSeen(ids) {
   return data;
 }
 
-/** ❤️ Thanks — hides it too, and the supporter gets a Telegram "thanks". */
-export async function thankBoost(boostId) {
-  const { data } = await api.post(`/boosts/${boostId}/thanks`);
+/**
+ * Reply once to a boost: { reply: 'thanks' | 'okay' } or { text } (own words, ≤120). Hides it too;
+ * the supporter sees the reply in the app and on Telegram. → { reply: { kind, text, at } } (409 if already replied)
+ */
+export async function replyToBoost(boostId, body) {
+  const { data } = await api.post(`/boosts/${boostId}/reply`, body);
   return data;
 }

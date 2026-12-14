@@ -7,7 +7,7 @@ import { getStreak } from './stats.service.js';
 import { listExamsForSupporter } from './exam.service.js';
 import { getOrCreateSettings } from './settings.service.js';
 import { listNotices } from './link.service.js';
-import { countSentToday } from './boost.service.js';
+import { countSentToday, listRepliesForSupporter } from './boost.service.js';
 import { BOOST_DAILY_LIMIT } from '../utils/boostPresets.js';
 
 /**
@@ -38,18 +38,20 @@ export async function getSupporterDashboard(supporter) {
 
 /** Read-only view of ONE student. Only call after requireLinkedStudent has checked the link! */
 export async function getStudentOverview(studentId, linkId, supporterId) {
-  const [student, link, boostsSentToday] = await Promise.all([
+  const [student, link, boostsSentToday, boostReplies] = await Promise.all([
     User.findById(studentId).lean(),
     SupportLink.findById(linkId).select('telegramChatId').lean(),
     countSentToday(supporterId, studentId),
+    listRepliesForSupporter(supporterId, studentId),
   ]);
   if (!student) throw new AppError(404, 'Student not found');
   return {
     ...(await buildStudentOverview({ id: student._id.toString(), name: student.name })),
     linkId,
     telegramConnected: Boolean(link?.telegramChatId),
-    // The supporter's OWN boost count (not student data), so the card can say "7 left today".
-    boosts: { sentToday: boostsSentToday, dailyLimit: BOOST_DAILY_LIMIT },
+    // The supporter's OWN boost count (not student data), so the card can say "7 left today",
+    // and the student's replies to THIS supporter's boosts (what the student chose to send back).
+    boosts: { sentToday: boostsSentToday, dailyLimit: BOOST_DAILY_LIMIT, replies: boostReplies },
   };
 }
 

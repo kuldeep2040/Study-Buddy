@@ -1,11 +1,13 @@
 // The student's boosts from supporters, re-checked every 20s (like links), with:
-//   dismiss(id) / thank(id) → hide right away, tell the server in the background
+//   dismiss(id)             → hide right away, tell the server in the background
+//   reply(id, body)         → a quick reply hides at once (sent in the background); own words wait for
+//                             the server (and throw, so the box can show the error); `replied` = a short "Sent" note
 //   fresh                   → a boost that ARRIVED while the app was open (for the toast + chime)
 // Boosts already waiting when the page opens are just listed; only later arrivals "pop".
 // With push notifications on, a boost push makes it check AT ONCE (no 20s wait), and the app
 // doesn't show its own browser notification (the push already did, so no double alert).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getMyBoosts, markBoostsSeen, thankBoost } from '../api/boosts.js';
+import { getMyBoosts, markBoostsSeen, replyToBoost } from '../api/boosts.js';
 import { usePolledData } from './usePolledData.js';
 import { notify, playChime } from '../utils/alerts.js';
 import { isPushOnHere, onPushMessage } from '../utils/push.js';
@@ -56,10 +58,25 @@ export function useBoosts({ soundEnabled = true, showText = true } = {}) {
     [hide],
   );
 
-  const thank = useCallback(
-    (id) => {
-      hide(id);
-      thankBoost(id).catch(() => {});
+  const [replied, setReplied] = useState(null); // { name, text } of the reply just sent, for a few seconds
+  useEffect(() => {
+    if (!replied) return undefined;
+    const id = setTimeout(() => setReplied(null), 5000);
+    return () => clearTimeout(id);
+  }, [replied]);
+
+  const reply = useCallback(
+    async (boost, body) => {
+      const note = { name: boost.supporterName, text: body.text ?? (body.reply === 'okay' ? '👍 Okay' : '❤️ Thanks') };
+      if (body.text === undefined) {
+        hide(boost.id);
+        setReplied(note);
+        replyToBoost(boost.id, body).catch(() => {}); // worst case (offline) it shows again on the next check
+        return;
+      }
+      await replyToBoost(boost.id, body);
+      hide(boost.id);
+      setReplied(note);
     },
     [hide],
   );
@@ -72,5 +89,5 @@ export function useBoosts({ soundEnabled = true, showText = true } = {}) {
   // Stable function: the toast's auto-hide timer depends on it, and Home re-renders every second.
   const closeFresh = useCallback(() => setFresh(null), []);
 
-  return { boosts, total, fresh, closeFresh, dismiss, thank };
+  return { boosts, total, fresh, closeFresh, dismiss, reply, replied };
 }
