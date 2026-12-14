@@ -1,4 +1,4 @@
-// Motivational quotes for "Quote of the day" (student Home). Plain data, no logic.
+// Motivational quotes for the student Home quote card (a new one every morning, afternoon, evening and night). Plain data, no logic.
 // Rule: only name an author when the quote is reliably theirs. Many famous lines are
 // misattributed online, so when in doubt the author is null and the card shows no name.
 // Owner: add, remove or edit freely — the day's pick adapts to any list length.
