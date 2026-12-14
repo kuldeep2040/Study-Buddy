@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { getTodaySummary } from './session.service.js';
 import { getStreak } from './stats.service.js';
+import { listExamsForSupporter } from './exam.service.js';
 import { getOrCreateSettings } from './settings.service.js';
 import { listNotices } from './link.service.js';
 import { countSentToday } from './boost.service.js';
@@ -58,7 +59,10 @@ export async function getStudentOverview(studentId, linkId, supporterId) {
  */
 async function buildStudentOverview(student) {
   const [today, settings] = await Promise.all([getTodaySummary(student), getOrCreateSettings(student.id)]);
-  const streak = await getStreak(student); // after getTodaySummary, which already ran the lazy auto-stop
+  const [streak, exams] = await Promise.all([
+    getStreak(student), // after getTodaySummary, which already ran the lazy auto-stop
+    listExamsForSupporter(student.id),
+  ]);
   const running = today.activeSession; // may have started yesterday (before midnight)
   const lastFinished = today.sessions.find((s) => s.status !== 'active'); // sessions are newest first
   return {
@@ -74,6 +78,9 @@ async function buildStudentOverview(student) {
       todayCounts: streak.todayCounts,
       qualifyMinutes: streak.qualifyMinutes,
     },
+    // Shared since 2026-12-14 (owner OK'd): exam names + dates (upcoming first), for the countdown
+    // and the month calendar. Nothing else about the exams.
+    exams,
     // Timing data only (start, pauses, Pomodoro lengths), so the supporter's screen can show the
     // same live timer / "Paused" / "On a break" as the student's — via utils/sessionClock.js.
     activeSession: running

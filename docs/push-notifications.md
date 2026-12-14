@@ -331,3 +331,35 @@ On Android a notification has two pictures:
 | `badge` | tiny, in the **status bar** at the top | Android paints it in **one colour**, using only its **shape** (transparency) |
 
 We first used the app icon as the badge. It's a full square, so its shape is… a square, and phones showed a **white square**. Now the badge is `client/public/notification-badge.png` (96×96): the logo's open book + clock as a **white shape on transparent**. Its source is `notification-badge.svg`, rendered to PNG with headless Chrome. It's in `includeAssets`, so it's cached for offline use.
+
+---
+
+## The 11 PM day summary 🌙 (owner, 2026-12-14)
+
+Every evening at **11 PM (India time)** the student gets a short look at their day, with a nudge to do a bit more. Two ways, same words (`utils/daySummary.js`, an **identical copy** in server and client, like `sessionClock.js`):
+
+| App | What happens |
+|---|---|
+| **Open on Home** (23:00–23:59) | A popup. Shown **once a day per device** (remembered in `localStorage` as `studybuddy:daySummarySeen`). Not while a session is running: it appears after Stop. |
+| **Closed** | A push notification (`kind: 'day-summary'`, `tag: 'day-summary'`) on every device where notifications are on. TTL = until midnight (a summary of "today" arriving tomorrow would be confusing). Tapping it opens Home. |
+
+What it says (never shaming):
+| Today | Title · text |
+|---|---|
+| Goal reached | 🎉 Goal done! · You studied 4h 20m today. 🔥 5-day streak, see you tomorrow! |
+| Half the goal or more | 🔥 Streak kept: 4 days! · 2h 30m today. Just 1h 30m short of your goal. Tomorrow, let's go for the full 4h! |
+| Less than half | 🌙 You studied 1h 15m today · Your 3-day streak needs 45m more before midnight. You can do it! 💪 (only if there's still time; otherwise "Let's aim for a bit more tomorrow 💪") |
+| Nothing | 🌙 No study today, and that's okay · Tomorrow is a fresh start ✨ (or how to save the streak, if there's time) |
+
+### How the push is sent exactly once
+- The **ticker** (every 20 s) and the **cron job** (every 10 min, as a backup) both call `sendDaySummaries()` in `services/daySummary.service.js`. Outside 23:00–23:59 it returns at once without touching the database.
+- Per student it first **claims** the day: `Settings.nightSummarySentOn` is set to today with a filter that only matches if it isn't today yet. Only the caller that wins that update sends, so the ticker and the cron job running together still send **one** push.
+- Skipped: students without a device, with the summary turned off, and anyone **studying right now** (retried on the next tick, so a session stopped at 23:30 still gets it).
+
+### The switch
+Settings → Notifications → **Day summary at 11 PM** (`Settings.nightSummaryEnabled`, default **on**) turns off both the popup and the push, on all devices. It's private: supporters never see the summary.
+
+### How it was tested
+- **Texts + times (19 checks):** every case above, the "can the streak still be saved" maths, 23:00–23:59 only, minutes until midnight, both copies identical.
+- **Server (18 checks, fake transport + fake "now"):** nothing at 22:59 or 00:05, sent at 23:10 with the right text and TTL, once only, off / no device / supporter skipped, running session skipped until stopped, three simultaneous runs → one push, sent again the next evening.
+- **Browser (22 checks, test server clock moved to 23:10):** popup text, focus + Escape + tap outside, not again after reload, the Settings switch turns it off, nothing while studying and shown after Stop, goal-met and no-study versions, never on the supporter's screens, light + dark.

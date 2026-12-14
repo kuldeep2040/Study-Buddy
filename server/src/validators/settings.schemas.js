@@ -36,6 +36,7 @@ export const updateSettingsSchema = z
     }),
     soundEnabled: z.boolean({ error: 'Must be true or false' }),
     pushShowText: z.boolean({ error: 'Must be true or false' }),
+    nightSummaryEnabled: z.boolean({ error: 'Must be true or false' }),
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, { error: 'Nothing to update' });

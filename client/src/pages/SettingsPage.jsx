@@ -19,7 +19,9 @@ import CollapsibleCard from '../components/ui/CollapsibleCard.jsx';
 import LinkNotices from '../components/links/LinkNotices.jsx';
 import LinkedSupportersList from '../components/settings/LinkedSupportersList.jsx';
 import InviteCodeCard from '../components/settings/InviteCodeCard.jsx';
-import ExamGoalSettings from '../components/settings/ExamGoalSettings.jsx';
+import DailyGoalSettings from '../components/settings/DailyGoalSettings.jsx';
+import ExamList from '../components/settings/ExamList.jsx';
+import { useExams } from '../hooks/useExams.js';
 import StudyRulesSettings from '../components/settings/StudyRulesSettings.jsx';
 import SharingInfo from '../components/settings/SharingInfo.jsx';
 import AppearanceSettings from '../components/settings/AppearanceSettings.jsx';
@@ -48,15 +50,19 @@ function markAutoInvited(locationKey) {
   }
 }
 
-function examSummary({ examName, examDate, dailyGoalMinutes }) {
+/** "JEE Main · 41 days left · +2 more · 4h a day" (the next exam comes from the settings' headline). */
+function examSummary({ examName, examDate, dailyGoalMinutes }, exams) {
   const days = examDate ? daysUntil(examDate) : null;
   const when = days === null ? 'no date' : days > 0 ? `${days === 1 ? '1 day' : `${days} days`} left` : days === 0 ? 'today' : 'date passed';
-  return `${examName || 'No exam set'} · ${when} · ${formatDuration(dailyGoalMinutes)} a day`;
+  const more = exams.filter((exam) => exam.daysLeft >= 0).length - 1;
+  return `${examName || 'No exam set'} · ${when}${more > 0 ? ` · +${more} more` : ''} · ${formatDuration(dailyGoalMinutes)} a day`;
 }
 
 export default function SettingsPage() {
   const links = usePolledData(listMyLinks, { intervalMs: 15000 });
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
+  // After an exam change, reload the settings too: their examName/examDate = the NEXT exam.
+  const examsState = useExams({ onChanged: settings.refresh });
   const subjectsState = useSubjects();
   const { preference } = useTheme();
   const push = usePushNotifications();
@@ -131,12 +137,15 @@ export default function SettingsPage() {
         />
       </CollapsibleCard>
 
-      <CollapsibleCard title="What your supporters can see" summary="Study time, goal progress, streak, history and revision topics · read-only · they can send you boosts">
+      <CollapsibleCard title="What your supporters can see" summary="Study time, goal progress, streak, exams, calendar, history and revision topics · read-only · they can send you boosts">
         <SharingInfo />
       </CollapsibleCard>
 
-      <CollapsibleCard title="Exam & daily goal" summary={examSummary(settings.data)}>
-        <ExamGoalSettings settings={settings.data} onSaved={settings.setData} />
+      <CollapsibleCard title="Exams & daily goal" summary={examSummary(settings.data, examsState.exams)}>
+        <ExamList examsState={examsState} />
+        <div className="mt-4 border-t border-line pt-4">
+          <DailyGoalSettings settings={settings.data} onSaved={settings.setData} />
+        </div>
       </CollapsibleCard>
 
       <CollapsibleCard

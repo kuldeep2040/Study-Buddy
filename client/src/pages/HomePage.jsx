@@ -1,6 +1,6 @@
 // Student home (matches the design): greeting + streak/exam chips → quote of the day → link messages →
 // boosts from supporters (+ a toast when one arrives) → solo banner →
-// daily-goal ring → subjects + big Start button → today's sessions → what's shared.
+// daily-goal ring → subjects + big Start button → today's sessions → what's shared. 11 PM: day summary popup.
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.js';
 import { useStudySession } from '../hooks/useStudySession.js';
@@ -27,6 +27,7 @@ import QuoteCard from '../components/home/QuoteCard.jsx';
 import BoostList from '../components/home/BoostList.jsx';
 import BoostToast from '../components/home/BoostToast.jsx';
 import RevisionDueCard from '../components/home/RevisionDueCard.jsx';
+import DaySummaryDialog from '../components/home/DaySummaryDialog.jsx';
 import { useBoosts } from '../hooks/useBoosts.js';
 import LinkNotices from '../components/links/LinkNotices.jsx';
 
@@ -113,6 +114,19 @@ export default function HomePage() {
       )}
 
       <TransparencyNote supporters={supporters} />
+
+      {/* 11 PM day summary (private to the student). Decides by itself when to open. */}
+      {settings.data && (
+        <DaySummaryDialog
+          enabled={settings.data.nightSummaryEnabled}
+          ready={study.status === 'ready' && Boolean(streak)}
+          running={Boolean(study.activeSession)}
+          todayMinutes={today.totalMinutes}
+          goalMinutes={settings.data.dailyGoalMinutes}
+          streak={streak}
+          clockOffsetMs={study.clockOffsetMs}
+        />
+      )}
     </div>
   );
 }

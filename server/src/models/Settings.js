@@ -28,9 +28,12 @@ const settingsSchema = new mongoose.Schema(
       // A function, so every new student gets their OWN fresh copy of the defaults
       default: () => DEFAULT_SUBJECTS.map((name) => ({ name })),
     },
-    // The exam he's preparing for. examDate is an IST calendar day 'YYYY-MM-DD' (not an instant).
+    // LEGACY (before 2026-12-14 there was one exam, stored here). Exams now live in the `exams`
+    // collection; config/db.js copied each student's exam there once and set examsMigratedAt.
+    // Not written anymore, kept so the copy can't be lost (and an older deploy would still work).
     examName: { type: String, trim: true, maxlength: 60, default: '' },
     examDate: { type: String, match: /^\d{4}-\d{2}-\d{2}$/, default: null },
+    examsMigratedAt: { type: Date, default: undefined },
     dailyGoalMinutes: { type: Number, min: 15, max: 960, default: 240 },
     // When true, he can't start a session until at least one supporter link is active.
     requireSupporterBeforeStudy: { type: Boolean, default: false },
@@ -40,6 +43,12 @@ const settingsSchema = new mongoose.Schema(
     // Push notifications: show a boost's actual text on the lock screen (true), or just
     // "You got a boost 💪" (false), for privacy when others can see the phone.
     pushShowText: { type: Boolean, default: true },
+    // The 11 PM day summary (popup in the app + push). Owner, 2026-12-14: on by default; the student
+    // can turn it off in Settings → Notifications.
+    nightSummaryEnabled: { type: Boolean, default: true },
+    // The IST day ('YYYY-MM-DD') the day-summary PUSH was last sent, so it goes out once a day even
+    // though the ticker and the cron job both try (see services/daySummary.service.js).
+    nightSummarySentOn: { type: String, default: null },
   },
   { timestamps: true },
 );

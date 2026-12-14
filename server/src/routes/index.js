@@ -13,6 +13,7 @@ import { boostRouter } from './boost.routes.js';
 import { pushRouter } from './push.routes.js';
 import { revisionRouter, topicRouter } from './revision.routes.js';
 import { statsRouter } from './stats.routes.js';
+import { examRouter } from './exam.routes.js';
 
 export const apiRouter = Router();
 
@@ -35,3 +36,4 @@ apiRouter.use('/push', pushRouter);
 apiRouter.use('/topics', topicRouter);
 apiRouter.use('/revisions', revisionRouter);
 apiRouter.use('/stats', statsRouter);
+apiRouter.use('/exams', examRouter);

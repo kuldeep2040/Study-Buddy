@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import { env } from './env.js';
 import '../models/index.js'; // registers all models so syncIndexes() knows every index
 import { SupportLink } from '../models/SupportLink.js';
+import { Settings } from '../models/Settings.js';
+import { Exam } from '../models/Exam.js';
 
 export async function connectDB() {
   await mongoose.connect(env.MONGODB_URI, {
@@ -13,6 +15,7 @@ export async function connectDB() {
   // (e.g. the "only one active session per user" rule).
   await mongoose.syncIndexes();
   await activateLegacyRequests();
+  await migrateSingleExam();
 
   console.info(`✅ MongoDB connected (database "${mongoose.connection.name}")`);
 }
@@ -28,6 +31,28 @@ async function activateLegacyRequests() {
     { $set: { status: 'active', activatedAt: new Date(), joinedNoticeSeen: false } },
   );
   if (result.modifiedCount > 0) console.info(`ℹ️ Activated ${result.modifiedCount} waiting supporter request(s)`);
+}
+
+/**
+ * One-time data move (2026-12-14): a student's single exam (Settings.examName/examDate) becomes the
+ * first entry of their exam list. Each Settings is done once (examsMigratedAt), so running this on
+ * every start changes nothing after the first time, and an exam deleted later never comes back.
+ */
+export async function migrateSingleExam() {
+  const pending = await Settings.find({ examsMigratedAt: { $exists: false }, examName: { $nin: ['', null] }, examDate: { $ne: null } })
+    .select('userId examName examDate')
+    .lean();
+  let moved = 0;
+  for (const settings of pending) {
+    // The flag is claimed first, so two servers starting together can't both copy it.
+    const claimed = await Settings.updateOne({ _id: settings._id, examsMigratedAt: { $exists: false } }, { $set: { examsMigratedAt: new Date() } });
+    if (claimed.modifiedCount !== 1) continue;
+    if (!(await Exam.exists({ userId: settings.userId, name: settings.examName, date: settings.examDate }))) {
+      await Exam.create({ userId: settings.userId, name: settings.examName, date: settings.examDate });
+      moved += 1;
+    }
+  }
+  if (moved > 0) console.info(`ℹ️ Moved ${moved} exam(s) into the new exam list`);
 }
 
 export async function disconnectDB() {

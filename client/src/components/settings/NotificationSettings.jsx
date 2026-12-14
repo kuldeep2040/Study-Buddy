@@ -1,4 +1,4 @@
-// Settings → "Notifications": turn push on for THIS device, and choose whether
+// Settings → "Notifications": turn push on for THIS device, the 11 PM day summary on/off, and whether
 // a boost's text is shown on the lock screen. `push` comes from usePushNotifications() (the page
 // uses it too, for the one-line summary).
 import { useState } from 'react';
@@ -33,15 +33,17 @@ const PROBLEM_TEXT = {
   'server-off': 'Notifications aren’t set up on the server yet.',
 };
 
-function LockScreenTextSwitch({ settings, onSaved }) {
+/** One on/off setting saved on the account (all devices). `field` = the Settings field name. */
+function SettingSwitch({ field, label, description, settings, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const labelId = `setting-${field}-label`;
 
   async function change(next) {
     setSaving(true);
     setError('');
     try {
-      onSaved(await updateSettings({ pushShowText: next }));
+      onSaved(await updateSettings({ [field]: next }));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -53,14 +55,12 @@ function LockScreenTextSwitch({ settings, onSaved }) {
     <div className="border-t border-line pt-3">
       <div className="flex items-start gap-4">
         <div className="flex-1">
-          <p id="push-text-label" className="text-sm font-medium text-ink-soft">
-            Show boost messages on the lock screen
+          <p id={labelId} className="text-sm font-medium text-ink-soft">
+            {label}
           </p>
-          <p className="mt-1 text-sm text-muted">
-            When off, it just says “You got a boost 💪”. Open the app to read it. (Applies to all your devices.)
-          </p>
+          <p className="mt-1 text-sm text-muted">{description}</p>
         </div>
-        <Switch on={settings.pushShowText} onChange={change} labelledBy="push-text-label" disabled={saving} className="mt-1" />
+        <Switch on={settings[field]} onChange={change} labelledBy={labelId} disabled={saving} className="mt-1" />
       </div>
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
     </div>
@@ -73,8 +73,8 @@ export default function NotificationSettings({ push, settings, onSaved }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">
-        Get a notification when a supporter sends you a boost, when a Pomodoro round or break ends, and when a session is
-        stopped automatically, even when the app is closed. Turn it on separately on each device.
+        Get a notification when a supporter sends you a boost, when a Pomodoro round or break ends, when a session is
+        stopped automatically, and a day summary at 11 PM, even when the app is closed. Turn it on separately on each device.
       </p>
 
       {status === 'checking' && (
@@ -100,7 +100,20 @@ export default function NotificationSettings({ push, settings, onSaved }) {
 
       <Alert tone={message.tone}>{message.text}</Alert>
 
-      <LockScreenTextSwitch settings={settings} onSaved={onSaved} />
+      <SettingSwitch
+        field="nightSummaryEnabled"
+        label="Day summary at 11 PM"
+        description="A short look at how today went: a popup on Home, plus a notification on devices where notifications are on. Only you see it. (Applies to all your devices.)"
+        settings={settings}
+        onSaved={onSaved}
+      />
+      <SettingSwitch
+        field="pushShowText"
+        label="Show boost messages on the lock screen"
+        description="When off, it just says “You got a boost 💪”. Open the app to read it. (Applies to all your devices.)"
+        settings={settings}
+        onSaved={onSaved}
+      />
     </div>
   );
 }

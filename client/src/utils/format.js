@@ -83,3 +83,20 @@ export function friendlyDay(dateString) {
   // The date string IS the India calendar day, so format it as a plain (UTC) date — no shifting.
   return shortDateFormatter.format(new Date(`${dateString}T00:00:00Z`));
 }
+
+const longDateFormatter = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Exam dates: 'YYYY-MM-DD' → "Sun, 24 Jan 2027" (with the year: exams can be months away). */
+export function examDateLabel(dateString) {
+  // Built from parts: the Indian format would write "24 Jan, 2027" (comma before the year).
+  const parts = Object.fromEntries(longDateFormatter.formatToParts(new Date(`${dateString}T00:00:00Z`)).map((p) => [p.type, p.value]));
+  return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year}`;
+}
+
+/** An exam's daysLeft → "41 days", "tomorrow", "today", "done". */
+export function examDaysLabel(daysLeft) {
+  if (daysLeft < 0) return 'done';
+  if (daysLeft === 0) return 'today';
+  if (daysLeft === 1) return 'tomorrow';
+  return `${daysLeft} days`;
+}

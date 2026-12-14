@@ -6,4 +6,5 @@ export { SupportLink, LINK_STATUS } from './SupportLink.js';
 export { Boost, BOOST_SOURCES } from './Boost.js';
 export { PushSubscription } from './PushSubscription.js';
 export { Topic, TOPIC_SOURCES } from './Topic.js';
+export { Exam, MAX_EXAMS } from './Exam.js';
 export { Revision } from './Revision.js';

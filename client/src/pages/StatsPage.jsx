@@ -1,10 +1,14 @@
 // Student Stats (matches the design): this week's total vs last week, daily bars with the goal
 // line, tiles, by-subject breakdown — then the full day-by-day History underneath.
-// Built from the history API (data we already record) + the streak API. Month is "coming soon".
+// Built from the history API (data we already record) + the streak API. Month = a calendar (MonthCalendar).
 import { useMemo, useState } from 'react';
 import { getMyHistory } from '../api/history.js';
 import { getSettings } from '../api/settings.js';
 import { getStreak } from '../api/stats.js';
+import { listExams } from '../api/exams.js';
+import { recentDailyAverage } from '../utils/examCountdown.js';
+import ExamCountdownCard from '../components/stats/ExamCountdownCard.jsx';
+import MonthCalendar from '../components/stats/MonthCalendar.jsx';
 import { usePolledData } from '../hooks/usePolledData.js';
 import { useWeekHistory } from '../hooks/useWeekHistory.js';
 import { getErrorMessage } from '../api/client.js';
@@ -23,7 +27,7 @@ import HistoryList from '../components/history/HistoryList.jsx';
 
 const RANGES = [
   { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month', soon: true }
+  { value: 'month', label: 'Month' }
 ];
 
 /** "↑ 2h 10m more than this point last week" — always encouraging, never shaming. */
@@ -39,11 +43,23 @@ function Comparison({ thisWeek, lastWeek }) {
   );
 }
 
+const NO_EXAMS = []; // stable empty list while the exams load
+
+// Stable (outside the component), as usePolledData needs: the 7 days before today.
+const fetchLastSevenDays = ({ signal }) => getMyHistory({ days: 7, before: todayIst(), signal });
+
 export default function StatsPage() {
   const [range, setRange] = useState('week');
   const history = useWeekHistory(getMyHistory);
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
   const streak = usePolledData(getStreak, { intervalMs: 120000 }).data;
+  const exams = usePolledData(listExams, { intervalMs: 300000 }).data;
+  // The last 7 FULL days (today isn't over), for the countdown's pace check.
+  const recent = usePolledData(fetchLastSevenDays, { intervalMs: 600000 }).data;
+  const pace = useMemo(
+    () => (recent ? recentDailyAverage(recent.days, { today: todayIst(), hasOlderHistory: recent.nextBefore !== null }) : null),
+    [recent],
+  );
   const goalMinutes = settings.data?.dailyGoalMinutes ?? 0;
   // Settings couldn't load (and nothing to show yet): an error with "Try again", never endless "Loading…".
   const settingsFailed = settings.status === 'error' && !settings.data;
@@ -57,11 +73,14 @@ export default function StatsPage() {
     <div className="space-y-4">
       <div className="flex items-baseline justify-between gap-2">
         <h1 className="text-2xl font-bold tracking-tight text-ink">Stats</h1>
-        {week && <span className="text-sm font-medium text-muted">{week.rangeLabel}</span>}
+        {week && range === 'week' && <span className="text-sm font-medium text-muted">{week.rangeLabel}</span>}
       </div>
+      {/* Shown once everything it needs is here (no half-filled card); the rest of the page doesn't wait. */}
+      {exams && settings.data && pace && <ExamCountdownCard exams={exams} goalMinutes={goalMinutes} pace={pace} today={todayIst()} />}
+
       <SegmentedControl label="Range" options={RANGES} value={range} onChange={setRange} size="sm" />
 
-      {!settingsFailed && (history.status === 'loading' || (history.status === 'ready' && !settings.data)) && (
+      {range === 'week' && !settingsFailed && (history.status === 'loading' || (history.status === 'ready' && !settings.data)) && (
         <Card className="flex items-center justify-center gap-3 py-12 text-muted">
           <Spinner className="h-5 w-5 text-accent" /> Loading your week…
         </Card>
@@ -80,7 +99,11 @@ export default function StatsPage() {
         </Card>
       )}
 
-      {week && settings.data && (
+      {range === 'month' && settings.data && (
+        <MonthCalendar fetchHistory={getMyHistory} goalMinutes={goalMinutes} exams={exams ?? NO_EXAMS} today={todayIst()} />
+      )}
+
+      {range === 'week' && week && settings.data && (
         <>
           <Card data-testid="week-card">
             <p className="text-xs font-semibold tracking-wider text-muted uppercase">Studied this week</p>
@@ -113,7 +136,7 @@ export default function StatsPage() {
 
           <p className="flex gap-2 px-1 text-sm text-muted">
             <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Your supporters can see these numbers, your streak and your history (read-only). A weekly Telegram summary is coming soon.</span>
+            <span>Your supporters can see these numbers, your streak, your exams and your history, including the month calendar (read-only). A weekly Telegram summary is coming soon.</span>
           </p>
         </>
       )}

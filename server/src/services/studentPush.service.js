@@ -75,6 +75,23 @@ export async function pushRoundDone(studentId, session, round, breakMinutes) {
   }
 }
 
+/**
+ * 🌙 The 11 PM day summary (texts from utils/daySummary.js, the same as the app's popup).
+ * TTL = until midnight: a summary of "today" that arrives tomorrow would be confusing.
+ */
+export async function pushDaySummary(studentId, summary, minutesLeftToday) {
+  try {
+    return await sendPushToUser(
+      studentId,
+      { title: summary.title, body: summary.body, tag: 'day-summary', kind: 'day-summary' },
+      { ttlSeconds: Math.max(60, minutesLeftToday * 60) },
+    );
+  } catch (error) {
+    console.error(`[push] day-summary notification failed: ${error.message}`);
+    return null;
+  }
+}
+
 /** ⏰ The break is over: time for the next round (he still has to tap "Start next round"). */
 export async function pushBreakOver(studentId, session, nextRound) {
   try {

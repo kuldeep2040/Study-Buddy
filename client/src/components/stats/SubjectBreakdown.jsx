@@ -3,12 +3,12 @@ import { formatDuration } from '../../utils/format.js';
 import { subjectColor } from '../../utils/subjectColors.js';
 import Card from '../ui/Card.jsx';
 
-export default function SubjectBreakdown({ subjects }) {
+export default function SubjectBreakdown({ subjects, emptyText = 'No study time yet this week. Your subjects will show up here.' }) {
   return (
     <Card>
       <h2 className="text-lg font-bold text-ink">By subject</h2>
       {subjects.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">No study time yet this week. Your subjects will show up here.</p>
+        <p className="mt-2 text-sm text-muted">{emptyText}</p>
       ) : (
         <>
           <div className="mt-4 flex h-3 gap-1 overflow-hidden rounded-full" aria-hidden="true">
