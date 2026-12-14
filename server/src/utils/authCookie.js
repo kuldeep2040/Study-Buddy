@@ -13,9 +13,13 @@ function baseCookieOptions() {
   };
 }
 
-/** Creates a signed JWT for this user. It contains ONLY the user id ("sub" = subject). */
-export function createAuthToken(userId) {
-  return jwt.sign({ sub: String(userId) }, env.JWT_SECRET, {
+/**
+ * Creates a signed JWT for this user: the user id ("sub" = subject) and the account's
+ * tokenVersion ("v"). Changing the password raises tokenVersion, which makes every older
+ * token stop working (see requireAuth): that's how "log out on other devices" works.
+ */
+export function createAuthToken(userId, tokenVersion = 0) {
+  return jwt.sign({ sub: String(userId), v: tokenVersion }, env.JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: env.JWT_EXPIRES_IN,
   });

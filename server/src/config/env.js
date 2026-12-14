@@ -39,6 +39,9 @@ const envSchema = z.object({
   // The Pomodoro ticker (jobs/pomodoroTicker.js). 'off' for a local server that shares the
   // production database, or for tests, so only ONE server works on real sessions.
   POMODORO_TICKER: z.enum(['on', 'off'], { error: "POMODORO_TICKER must be 'on' or 'off'" }).default('on'),
+  // Rate limits on login / signup / invite codes (middleware/rateLimits.js). Keep 'on' everywhere
+  // real people log in. 'off' only for a local TEST server whose scripts create many accounts.
+  RATE_LIMITS: z.enum(['on', 'off'], { error: "RATE_LIMITS must be 'on' or 'off'" }).default('on'),
 
   // Web Push "VAPID" keys (see docs/push-notifications.md). OPTIONAL: without them, push
   // notifications are simply switched off and everything else works. Base64url text.

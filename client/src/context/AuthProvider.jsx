@@ -9,6 +9,7 @@ import { AuthContext } from './authContext.js';
 import * as authApi from '../api/auth.js';
 import { api } from '../api/client.js';
 import { dropDeviceSubscription, forgetDeviceOnLogout, syncPushSubscription } from '../utils/push.js';
+import { rememberLogoutReason } from '../utils/logoutReason.js';
 
 // "Log out" pressed while offline: the server never cleared the login cookie (and JavaScript can't
 // — it's httpOnly), so the next app start would log straight back in. We remember the unfinished
@@ -68,6 +69,7 @@ export default function AuthProvider({ children }) {
         if (error.response?.status === 401) {
           setUser(null); // simply not logged in — that's normal
           setStatus('ready');
+          rememberLogoutReason(error); // e.g. "your password was changed" → shown on the login page
           // …but if this device still gets a (now logged-out) student's pushes, stop them.
           dropDeviceSubscription();
         } else {
@@ -95,6 +97,7 @@ export default function AuthProvider({ children }) {
         const url = error.config?.url || '';
         if (error.response?.status === 401 && !url.startsWith('/auth/')) {
           setUser(null);
+          rememberLogoutReason(error);
           dropDeviceSubscription(); // the expired login's pushes must not reach whoever logs in next
         }
         return Promise.reject(error);

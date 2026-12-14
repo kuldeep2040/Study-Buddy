@@ -14,6 +14,12 @@ export async function login(req, res) {
   res.json({ user });
 }
 
+export async function changePassword(req, res) {
+  const { user, token } = await authService.changePassword(req.user.id, req.valid.body);
+  setAuthCookie(res, token); // this device gets a new token; every other device is logged out
+  res.json({ user });
+}
+
 export function logout(req, res) {
   clearAuthCookie(res);
   res.json({ message: 'Logged out' });

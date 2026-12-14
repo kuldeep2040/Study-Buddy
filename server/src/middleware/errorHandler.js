@@ -1,28 +1,31 @@
 // The ONE place where errors become HTTP responses. Express knows this is an error handler
 // because it has 4 parameters (err, req, res, next). It must be registered LAST in app.js.
 //
-// Every error response has the same shape:  { error: { message, details? } }
+// Every error response has the same shape:  { error: { message, details?, code? } }
 import mongoose from 'mongoose';
 import { AppError } from '../utils/AppError.js';
 import { isProduction } from '../config/env.js';
 
 // eslint-disable-next-line no-unused-vars -- Express needs all 4 params to recognise an error handler
 export function errorHandler(err, req, res, next) {
-  const { statusCode, message, details } = toHttpError(err);
+  const { statusCode, message, details, code } = toHttpError(err);
 
   if (statusCode >= 500) {
     // Unexpected bug → log the full error for us (never the request body: it may contain a password).
     console.error(`💥 ${req.method} ${req.originalUrl} →`, err);
   }
 
-  res.status(statusCode).json({ error: details ? { message, details } : { message } });
+  const body = { message };
+  if (details) body.details = details;
+  if (code) body.code = code;
+  res.status(statusCode).json({ error: body });
 }
 
 // Translate different kinds of errors into { statusCode, message, details }.
 function toHttpError(err) {
   // 1. Errors we threw on purpose
   if (err instanceof AppError) {
-    return { statusCode: err.statusCode, message: err.message, details: err.details };
+    return { statusCode: err.statusCode, message: err.message, details: err.details, code: err.code };
   }
 
   // 2. Body was not valid JSON (from express.json())

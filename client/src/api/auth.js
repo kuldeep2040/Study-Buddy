@@ -16,6 +16,12 @@ export async function login({ email, password }) {
   return data.user;
 }
 
+/** Logged in (either role). Logs out every OTHER device; this one gets a fresh login cookie. */
+export async function changePassword({ currentPassword, newPassword, keepPushEndpoint }) {
+  const { data } = await api.post('/auth/change-password', { currentPassword, newPassword, keepPushEndpoint });
+  return data.user;
+}
+
 export async function logout() {
   await api.post('/auth/logout');
 }

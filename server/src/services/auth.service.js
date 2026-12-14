@@ -2,6 +2,7 @@
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
 import { Settings } from '../models/Settings.js';
+import { PushSubscription } from '../models/PushSubscription.js';
 import { AppError } from '../utils/AppError.js';
 import { createAuthToken } from '../utils/authCookie.js';
 
@@ -31,7 +32,7 @@ export async function signup({ name, email, password, role }) {
     }
   }
 
-  return { user: user.toJSON(), token: createAuthToken(user._id) };
+  return { user: user.toJSON(), token: createAuthToken(user._id, user.tokenVersion) };
 }
 
 export async function login({ email, password }) {
@@ -44,5 +45,44 @@ export async function login({ email, password }) {
     throw new AppError(401, 'Invalid email or password');
   }
 
-  return { user: user.toJSON(), token: createAuthToken(user._id) };
+  return { user: user.toJSON(), token: createAuthToken(user._id, user.tokenVersion) };
+}
+
+/**
+ * Change the password of a logged-in user (student or supporter), then log out every OTHER device:
+ *   1. check the current password (a borrowed, unlocked phone shouldn't be enough),
+ *   2. save the new hash and add 1 to tokenVersion → every older login token stops working,
+ *   3. remove the other devices' push notifications (a logged-out phone must not keep getting
+ *      this account's boosts / reminders). `keepPushEndpoint` = this device's, which stays.
+ * Returns a fresh token (with the new version) so THIS device stays logged in.
+ */
+export async function changePassword(userId, { currentPassword, newPassword, keepPushEndpoint }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) {
+    throw new AppError(401, 'Please log in again');
+  }
+
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    const message = 'Your current password is not right';
+    // 400 (not 401): 401 would make the app think the user is logged out.
+    throw new AppError(400, message, [{ field: 'currentPassword', message }]);
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  // Only if nobody changed it in the meantime (same tokenVersion as we just read).
+  const updated = await User.findOneAndUpdate(
+    { _id: user._id, tokenVersion: user.tokenVersion },
+    { $set: { passwordHash, passwordChangedAt: new Date() }, $inc: { tokenVersion: 1 } },
+    { new: true },
+  );
+  if (!updated) {
+    throw new AppError(409, 'Your password was just changed on another device. Please log in again.');
+  }
+
+  await PushSubscription.deleteMany({
+    userId: user._id,
+    ...(keepPushEndpoint ? { endpoint: { $ne: keepPushEndpoint } } : {}),
+  });
+
+  return { user: updated.toJSON(), token: createAuthToken(updated._id, updated.tokenVersion) };
 }

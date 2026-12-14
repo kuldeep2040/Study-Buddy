@@ -6,6 +6,7 @@ import AuthLayout from '../components/layout/AuthLayout.jsx';
 import TextField from '../components/ui/TextField.jsx';
 import Button from '../components/ui/Button.jsx';
 import Alert from '../components/ui/Alert.jsx';
+import { takeLogoutReason } from '../utils/logoutReason.js';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -15,6 +16,8 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  // Shown once, e.g. "Your password was changed, so you were logged out here." (read on first render)
+  const [logoutReason] = useState(takeLogoutReason);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -53,6 +56,7 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <Alert tone="info">{!error && logoutReason}</Alert>
         <Alert tone="error">{error}</Alert>
         <TextField
           label="Email"

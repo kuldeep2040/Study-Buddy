@@ -9,6 +9,7 @@ import { getErrorMessage } from '../api/client.js';
 import { usePolledData } from '../hooks/usePolledData.js';
 import { useSubjects } from '../hooks/useSubjects.js';
 import { useTheme } from '../hooks/useTheme.js';
+import { useAuth } from '../hooks/useAuth.js';
 import { PUSH_SUMMARY, usePushNotifications } from '../hooks/usePushNotifications.js';
 import { daysUntil, formatDuration } from '../utils/format.js';
 import { prettyCode } from '../utils/share.js';
@@ -28,6 +29,7 @@ import AppearanceSettings from '../components/settings/AppearanceSettings.jsx';
 import FocusTimerSettings from '../components/settings/FocusTimerSettings.jsx';
 import NotificationSettings from '../components/settings/NotificationSettings.jsx';
 import SubjectEditor from '../components/study/SubjectEditor.jsx';
+import ChangePasswordForm from '../components/settings/ChangePasswordForm.jsx';
 
 const THEME_LABEL = { auto: 'Auto (follows your device)', light: 'Light', dark: 'Dark' };
 
@@ -65,6 +67,7 @@ export default function SettingsPage() {
   const examsState = useExams({ onChanged: settings.refresh });
   const subjectsState = useSubjects();
   const { preference } = useTheme();
+  const { user } = useAuth();
   const push = usePushNotifications();
   const location = useLocation();
   // Came from the profile menu's "Invite a supporter": open that section and scroll to it.
@@ -169,6 +172,10 @@ export default function SettingsPage() {
 
       <CollapsibleCard title="Appearance" summary={THEME_LABEL[preference]}>
         <AppearanceSettings />
+      </CollapsibleCard>
+
+      <CollapsibleCard title="Account" summary={`${user?.email ?? ''} · Change password`}>
+        <ChangePasswordForm email={user?.email} />
       </CollapsibleCard>
     </div>
   );

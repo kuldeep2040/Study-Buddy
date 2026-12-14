@@ -1,0 +1,121 @@
+// Rate limits: "you've tried too many times, please wait N minutes" (HTTP 429 Too Many Requests).
+// Beginner guide: docs/rate-limiting.md
+//
+// How express-rate-limit works, in short:
+//   - rateLimit({...}) returns a MIDDLEWARE. Put it in a route, before the controller.
+//   - For every request it works out a KEY: "who is this?" (an IP address, an email, a user id).
+//   - It keeps a COUNTER per key in a STORE. The default store is the server's memory: a simple
+//     map like { 'email:ravi@gmail.com': 3 }. Each counter resets when its WINDOW (e.g. 15 min) ends.
+//   - Counter under the limit → next() → the request goes on as normal.
+//     Counter over the limit → our `handler` runs instead and the controller is never reached
+//     (so a blocked login doesn't even check the password).
+//   - skipSuccessfulRequests: the counter goes up when the request arrives, and goes back DOWN
+//     if the answer turned out to be a success (status < 400). So only FAILURES really count:
+//     a student who types the right password never gets closer to the limit.
+//
+// Memory store, on purpose: we run ONE server on Render, so one memory is enough, and it's the
+// fastest. The cost: a restart or deploy wipes the counters (an attacker gets a fresh window).
+// That's acceptable for us; with several servers we'd need a shared store (e.g. Redis or MongoDB).
+import { rateLimit } from 'express-rate-limit';
+import { env } from '../config/env.js';
+import { AppError } from '../utils/AppError.js';
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+// "Please wait 12 minutes" from the moment this key's window ends.
+function waitText(req) {
+  const msLeft = (req.rateLimit?.resetTime?.getTime() ?? Date.now()) - Date.now();
+  const minutes = Math.max(1, Math.ceil(msLeft / MINUTE));
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
+/**
+ * Our wrapper around rateLimit() so every limit behaves the same way:
+ *   - answers in OUR error format { error: { message } } (via AppError → errorHandler),
+ *   - sends the standard RateLimit headers (draft-8) + Retry-After so any client can see
+ *     how many tries are left and when to retry,
+ *   - can be switched off with RATE_LIMITS=off (only for local test servers).
+ */
+function makeLimiter({ name, windowMs, limit, keyGenerator, message, ...options }) {
+  if (env.RATE_LIMITS === 'off') {
+    return (req, res, next) => next();
+  }
+
+  return rateLimit({
+    windowMs, // how long one window lasts
+    limit, // how many (counted) requests a key may make in one window
+    keyGenerator, // who is counted; leave it out to count by IP address
+    identifier: name, // names this limit in the RateLimit-Policy header
+    standardHeaders: 'draft-8', // RateLimit + RateLimit-Policy headers (the modern standard)
+    legacyHeaders: false, // no old X-RateLimit-* headers
+    // Over the limit: hand an AppError to our central errorHandler, like every other error.
+    // (express-rate-limit has already set the status and the Retry-After header by then.)
+    handler: (req, res, next) => next(new AppError(429, message(waitText(req)))),
+    ...options,
+  });
+}
+
+// ─── Login ──────────────────────────────────────────────────────────────────────────────
+// 1) Per ACCOUNT: 5 wrong passwords for the same email in 15 minutes → that email has to wait.
+//    This is what stops someone guessing a student's password, from any number of devices.
+//    The key is the email AFTER validation (trimmed + lower-case), so " Ravi@Gmail.com" and
+//    "ravi@gmail.com" share one counter. That's why it runs after validate() in auth.routes.js.
+//    Trade-off: someone could lock a student out for up to 15 minutes on purpose by typing
+//    wrong passwords. Short and harmless, so most apps accept it.
+export const loginPerAccountLimit = makeLimiter({
+  name: 'login-account',
+  windowMs: 15 * MINUTE,
+  limit: 5,
+  skipSuccessfulRequests: true, // only wrong passwords count
+  keyGenerator: (req) => `email:${req.valid.body.email}`,
+  message: (wait) => `Too many wrong passwords for this account. Please wait ${wait} and try again.`,
+});
+
+// 2) Per IP address (the default key): 30 failed logins in 15 minutes from one network. This
+//    catches someone trying ONE password on MANY accounts, which the per-account limit can't see.
+//    Generous, because people at one school or on one mobile network can share an IP address.
+export const loginPerIpLimit = makeLimiter({
+  name: 'login-ip',
+  windowMs: 15 * MINUTE,
+  limit: 30,
+  skipSuccessfulRequests: true,
+  message: (wait) => `Too many login attempts from your network. Please wait ${wait} and try again.`,
+});
+
+// ─── Signup ─────────────────────────────────────────────────────────────────────────────
+// Per IP: 10 tries an hour that passed validation (new accounts AND "email already exists").
+// Counting the "already exists" answers too stops a script from using signup to test which
+// emails have an account. A family never comes close to 10 in an hour.
+export const signupLimit = makeLimiter({
+  name: 'signup',
+  windowMs: HOUR,
+  limit: 10,
+  message: (wait) => `Too many sign-ups from your network. Please wait ${wait} and try again.`,
+});
+
+// ─── Change password ────────────────────────────────────────────────────────────────────
+// Per ACCOUNT: 5 wrong "current password" tries in 15 minutes. Without this, someone holding an
+// unlocked, logged-in phone could use this form to guess the password.
+export const changePasswordLimit = makeLimiter({
+  name: 'change-password',
+  windowMs: 15 * MINUTE,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `user:${req.user.id}`,
+  message: (wait) => `Too many wrong passwords. Please wait ${wait} and try again.`,
+});
+
+// ─── Supporter enters an invite code ────────────────────────────────────────────────────
+// Per SUPPORTER ACCOUNT (they're logged in, so we know exactly who it is): 10 wrong or
+// unusable codes an hour. Codes are 8 random letters, so guessing is hopeless anyway; this just
+// makes sure nobody can even try.
+export const redeemLimit = makeLimiter({
+  name: 'invite-code',
+  windowMs: HOUR,
+  limit: 10,
+  skipSuccessfulRequests: true, // a code that works doesn't count
+  keyGenerator: (req) => `user:${req.user.id}`,
+  message: (wait) =>
+    `Too many codes that didn't work. Please wait ${wait}, then ask the student for a fresh code.`,
+});

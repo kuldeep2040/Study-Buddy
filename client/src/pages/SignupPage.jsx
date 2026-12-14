@@ -11,7 +11,8 @@ import RolePicker from '../components/RolePicker.jsx';
 export default function SignupPage() {
   const { signup } = useAuth();
 
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: '' });
+  // confirmPassword stays in the browser: it's only there to catch a typo (the server gets one copy).
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', role: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -27,6 +28,10 @@ export default function SignupPage() {
     // Quick friendly check in the browser. The SERVER still validates everything (never trust the client).
     if (!form.role) {
       setFieldErrors({ role: 'Please choose whether you are a student or a supporter' });
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setFieldErrors({ confirmPassword: "The two passwords don't match. Please type them again." });
       return;
     }
 
@@ -89,6 +94,18 @@ export default function SignupPage() {
           value={form.password}
           onChange={(e) => setField('password', e.target.value)}
           error={fieldErrors.password}
+          maxLength={72}
+          required
+        />
+        <TextField
+          label="Confirm password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          hint="Type the same password again."
+          value={form.confirmPassword}
+          onChange={(e) => setField('confirmPassword', e.target.value)}
+          error={fieldErrors.confirmPassword}
           maxLength={72}
           required
         />
