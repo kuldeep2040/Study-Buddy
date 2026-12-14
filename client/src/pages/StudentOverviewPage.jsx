@@ -98,7 +98,7 @@ export default function StudentOverviewPage() {
           <p className="flex gap-2 px-1 text-sm text-muted">
             <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              You only see study time, subjects, goal progress and revision topics, read-only. {student.name} shared their invite code with
+              You only see study time, subjects, goal progress, streak and revision topics, read-only. {student.name} shared their invite code with
               you, and you can stop following any time.
             </span>
           </p>

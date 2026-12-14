@@ -2,7 +2,9 @@
 import { useLiveStudentStats } from '../../hooks/useLiveStudentStats.js';
 import { formatDuration, formatTime } from '../../utils/format.js';
 import { subjectColor } from '../../utils/subjectColors.js';
+import { liveStreak } from '../../utils/streak.js';
 import Card from '../ui/Card.jsx';
+import StreakChip from '../home/StreakChip.jsx';
 
 export default function TodayProgressCard({ student, serverTime, receivedAt }) {
   const { totalMinutes } = useLiveStudentStats(student, serverTime, receivedAt);
@@ -10,6 +12,7 @@ export default function TodayProgressCard({ student, serverTime, receivedAt }) {
   const progress = goal ? Math.min(totalMinutes / goal, 1) : 0;
   const left = Math.max(0, goal - totalMinutes);
   const last = student.lastSession;
+  const streak = liveStreak(student.streak, totalMinutes);
 
   return (
     <Card data-testid="today-progress">
@@ -26,9 +29,7 @@ export default function TodayProgressCard({ student, serverTime, receivedAt }) {
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold text-success">{left > 0 ? `${formatDuration(left)} to go` : 'Goal reached today! 🏆'}</p>
-            <span className="rounded-full bg-highlight-soft px-2.5 py-1 text-xs font-semibold text-highlight">
-              🔥 Streaks <span className="font-medium opacity-75">· coming soon</span>
-            </span>
+            <StreakChip streak={streak} forSupporter />
           </div>
         </>
       )}

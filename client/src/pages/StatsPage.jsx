@@ -1,14 +1,16 @@
 // Student Stats (matches the design): this week's total vs last week, daily bars with the goal
 // line, tiles, by-subject breakdown — then the full day-by-day History underneath.
-// Built from the history API (data we already record). Streaks and Month/Year are "coming soon".
+// Built from the history API (data we already record) + the streak API. Month is "coming soon".
 import { useMemo, useState } from 'react';
 import { getMyHistory } from '../api/history.js';
 import { getSettings } from '../api/settings.js';
+import { getStreak } from '../api/stats.js';
 import { usePolledData } from '../hooks/usePolledData.js';
 import { useWeekHistory } from '../hooks/useWeekHistory.js';
 import { getErrorMessage } from '../api/client.js';
 import { formatDuration, todayIst } from '../utils/format.js';
 import { buildWeekStats } from '../utils/week.js';
+import { dayUnit } from '../utils/streak.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
@@ -41,6 +43,7 @@ export default function StatsPage() {
   const [range, setRange] = useState('week');
   const history = useWeekHistory(getMyHistory);
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
+  const streak = usePolledData(getStreak, { intervalMs: 120000 }).data;
   const goalMinutes = settings.data?.dailyGoalMinutes ?? 0;
   // Settings couldn't load (and nothing to show yet): an error with "Try again", never endless "Loading…".
   const settingsFailed = settings.status === 'error' && !settings.data;
@@ -89,17 +92,28 @@ export default function StatsPage() {
           </Card>
 
           <div className="grid grid-cols-2 gap-3">
-            <StatTile label="Current streak" soon />
-            <StatTile label="Best streak" soon />
+            {/* A streak tile shows "…" while loading (or if only the streak failed); the rest still works. */}
+            <StatTile label="Current streak" value={streak ? streak.current : '…'} unit={streak ? dayUnit(streak.current) : undefined} highlight />
+            <StatTile label="Best streak" value={streak ? streak.best : '…'} unit={streak ? dayUnit(streak.best) : undefined} />
             <StatTile label="Daily average" value={formatDuration(week.dailyAverage)} />
             <StatTile label="Goal hit" value={week.goalHitDays} unit={`of ${week.elapsedDays} ${week.elapsedDays === 1 ? 'day' : 'days'}`} />
           </div>
+
+          {streak && (
+            <p className="flex gap-2 px-1 text-sm text-muted" data-testid="streak-rule">
+              <span aria-hidden="true">🔥</span>
+              <span>
+                A day counts for your streak when you study at least {formatDuration(streak.qualifyMinutes)} (half your daily goal).
+                {streak.todayCounts ? ' Today already counts. Nice! ✓' : ' Today counts once you get there, and your streak is safe until midnight.'}
+              </span>
+            </p>
+          )}
 
           <SubjectBreakdown subjects={week.subjects} />
 
           <p className="flex gap-2 px-1 text-sm text-muted">
             <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Your supporters can see these numbers and your history (read-only). A weekly Telegram summary is coming soon.</span>
+            <span>Your supporters can see these numbers, your streak and your history (read-only). A weekly Telegram summary is coming soon.</span>
           </p>
         </>
       )}

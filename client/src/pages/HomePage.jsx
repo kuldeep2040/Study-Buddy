@@ -9,6 +9,8 @@ import { usePolledData } from '../hooks/usePolledData.js';
 import { useTodayTotal } from '../hooks/useTodayTotal.js';
 import { listMyLinks } from '../api/links.js';
 import { getSettings } from '../api/settings.js';
+import { getStreak } from '../api/stats.js';
+import { liveStreak } from '../utils/streak.js';
 import { greetingForNow } from '../utils/format.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -35,8 +37,14 @@ export default function HomePage() {
   // Links re-check every 20s, so a newly linked supporter appears without a refresh.
   const links = usePolledData(listMyLinks, { intervalMs: 20000 });
   const settings = usePolledData(getSettings, { intervalMs: 300000 });
+  // The streak from the server (re-checked every 2 min); liveStreak() below adds today the moment
+  // the running session pushes today's total over the bar.
+  const streakData = usePolledData(getStreak, { intervalMs: 120000 });
   const [editingSubjects, setEditingSubjects] = useState(false);
   const today = useTodayTotal(study.todaySessions, study.clockOffsetMs);
+  // Only once today's sessions are loaded: before that today's total is 0, which would briefly say
+  // "2h more today" even after studying.
+  const streak = study.status === 'ready' ? liveStreak(streakData.data, today.totalMinutes) : null;
   const boosts = useBoosts({ soundEnabled: settings.data?.soundEnabled ?? true, showText: settings.data?.pushShowText ?? true });
 
   const firstName = user.name.split(' ')[0];
@@ -56,7 +64,7 @@ export default function HomePage() {
           {greetingForNow()}, {firstName}
         </h1>
         <div className="flex flex-wrap gap-2">
-          <StreakChip />
+          <StreakChip streak={streak} />
           {settings.data && <ExamCountdown examName={settings.data.examName} examDate={settings.data.examDate} />}
         </div>
       </div>
