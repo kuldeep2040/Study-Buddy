@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "telegram:webhook": "node scripts/telegram-webhook.js"
+    "telegram:webhook": "node scripts/telegram-webhook.js",
+    "seed:test": "node scripts/seed-test-data.js"
   },
   "engines": {
     "node": ">=20"

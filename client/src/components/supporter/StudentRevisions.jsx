@@ -14,8 +14,8 @@ export default function StudentRevisions({ studentId, studentName }) {
   const { data, status } = usePolledData(fetchPlan, { intervalMs: 60000 });
 
   return (
-    <section className="space-y-3 pt-2" aria-label="Revision" data-testid="student-revisions">
-      <h2 className="px-1 text-lg font-bold text-ink">Revision</h2>
+    <section className="space-y-3" aria-label="Revision" data-testid="student-revisions">
+      <h2 className="sr-only">Revision</h2>
       {!data ? (
         <Card className="flex items-center justify-center gap-3 py-8 text-sm text-muted">
           {status === 'error' ? "Couldn't load the revision plan. It will try again shortly." : <><Spinner className="h-5 w-5 text-accent" /> Loading revisions…</>}

@@ -9,6 +9,7 @@ import SignupPage from './pages/SignupPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import StatsPage from './pages/StatsPage.jsx';
 import RevisePage from './pages/RevisePage.jsx';
+import TestsPage from './pages/TestsPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import SupporterDashboardPage from './pages/SupporterDashboardPage.jsx';
 import StudentOverviewPage from './pages/StudentOverviewPage.jsx';
@@ -37,6 +38,7 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/stats" element={<StatsPage />} />
+            <Route path="/tests" element={<TestsPage />} />
             <Route path="/revise" element={<RevisePage />} />
             <Route path="/settings" element={<SettingsPage />} />
             {/* History now lives at the bottom of Stats; keep old links working */}

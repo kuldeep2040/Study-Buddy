@@ -41,3 +41,9 @@ export async function getStudentRevisions(studentId, { signal } = {}) {
   const { data } = await api.get(`/supporter/students/${studentId}/revisions`, { signal });
   return data;
 }
+
+/** A linked student's mock tests (read-only) → [{ id, name, date, examName, score, maxScore, percent, subjects, mistakes, rank, percentile, … }], newest first */
+export async function getStudentMockTests(studentId, { signal } = {}) {
+  const { data } = await api.get(`/supporter/students/${studentId}/mock-tests`, { signal });
+  return data.tests;
+}

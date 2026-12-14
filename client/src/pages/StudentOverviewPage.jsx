@@ -1,9 +1,9 @@
-// Supporter's READ-ONLY view of one student (matches the design): live status, today vs goal,
-// last session, the exam countdown, this week, the month calendar, Telegram, "Send a boost", the revision
-// planner and the full history.
+// Supporter's READ-ONLY view of one student. Always on top: live status, today vs goal (+ last
+// session) and "Send a boost". The rest is in tabs (owner, 2026-12-14, "make it organised"):
+//   Overview (exam countdown, this week, Telegram, Stop following) · Calendar · Revision · Mock tests · History
 // If the link ended (e.g. stopped following on another device), the server answers 404 and we show a friendly message.
 import { useCallback, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getStudentHistory, getStudentOverview } from '../api/supporter.js';
 import { endLink } from '../api/links.js';
 import { getErrorMessage } from '../api/client.js';
@@ -23,8 +23,18 @@ import WeekCard from '../components/supporter/WeekCard.jsx';
 import TelegramUpdatesCard from '../components/supporter/TelegramUpdatesCard.jsx';
 import SendBoostCard from '../components/supporter/SendBoostCard.jsx';
 import StudentRevisions from '../components/supporter/StudentRevisions.jsx';
+import StudentMockTests from '../components/supporter/StudentMockTests.jsx';
 import ExamCountdownCard from '../components/stats/ExamCountdownCard.jsx';
 import MonthCalendar from '../components/stats/MonthCalendar.jsx';
+import PageTabs from '../components/ui/PageTabs.jsx';
+
+const TABS = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'calendar', label: 'Calendar' },
+  { value: 'revision', label: 'Revision' },
+  { value: 'tests', label: 'Tests' },
+  { value: 'history', label: 'History' },
+];
 
 /** Today in India ('YYYY-MM-DD'): the student's "today" (the app is India-only). */
 const todayForPace = () => istDateString(Date.now());
@@ -40,6 +50,11 @@ export default function StudentOverviewPage() {
   const fetchRecent = useCallback((options) => getStudentHistory(studentId, { ...options, days: 7, before: todayForPace() }), [studentId]);
   const recent = usePolledData(fetchRecent, { intervalMs: 600000 }).data;
   const [removing, setRemoving] = useState(false);
+  const [boostOpen, setBoostOpen] = useState(false);
+  // The open tab lives in the URL (?tab=tests), so a refresh or the Back button keeps it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = TABS.some((option) => option.value === searchParams.get('tab')) ? searchParams.get('tab') : 'overview';
+  const setTab = (value) => setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: true });
 
   const student = data?.student;
   // Supporters get exam names + dates only; daysLeft is worked out here, like the student's own list.
@@ -92,42 +107,58 @@ export default function StudentOverviewPage() {
 
       {status === 'ready' && (
         <>
+          {/* Always on top: who, what they're doing now, today, and the one thing you can DO (a boost). */}
           <StudentHeader student={student} serverTime={data.serverTime} receivedAt={receivedAt} />
           <TodayProgressCard student={student} serverTime={data.serverTime} receivedAt={receivedAt} />
-          {pace && <ExamCountdownCard exams={exams} goalMinutes={student.dailyGoalMinutes} pace={pace} today={student.date} forSupporter />}
-          {week ? (
-            <WeekCard week={week} goalMinutes={student.dailyGoalMinutes} />
+          {boostOpen ? (
+            <div className="space-y-2">
+              <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} />
+              <Button variant="ghost" className="w-full" onClick={() => setBoostOpen(false)}>
+                Close
+              </Button>
+            </div>
           ) : (
-            weekHistory.status === 'loading' && (
-              <Card className="flex items-center justify-center gap-3 py-8 text-muted">
-                <Spinner className="h-5 w-5 text-accent" /> Loading the week…
-              </Card>
-            )
-          )}
-          <section className="space-y-3" aria-label="Month calendar">
-            <h2 className="px-1 text-lg font-bold text-ink">Calendar</h2>
-            <MonthCalendar fetchHistory={fetchHistory} goalMinutes={student.dailyGoalMinutes} exams={exams} today={student.date} forSupporter />
-          </section>
-          <TelegramUpdatesCard linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} />
-          <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} />
-          <StudentRevisions studentId={student.studentId} studentName={student.name} />
-
-          <section className="space-y-3 pt-2" aria-label="History">
-            <h2 className="px-1 text-lg font-bold text-ink">History</h2>
-            <HistoryList fetchPage={fetchHistory} emptyText={`${student.name} hasn't recorded any sessions yet.`} />
-          </section>
-
-          <p className="flex gap-2 px-1 text-sm text-muted">
-            <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              You only see study time, subjects, goal progress, streak, exams, the calendar and revision topics, read-only. {student.name} shared their invite code with
-              you, and you can stop following any time.
-            </span>
-          </p>
-          <div className="text-center">
-            <Button variant="ghost" onClick={stopFollowing} loading={removing}>
-              Stop following {student.name}
+            <Button variant="secondary" className="w-full" onClick={() => setBoostOpen(true)} data-testid="open-boost">
+              💪 Send {student.name} a boost
             </Button>
+          )}
+
+          {/* The rest, split into tabs so the page isn't one endless scroll. Only the open tab is drawn (and polled). */}
+          <PageTabs label="Sections" tabs={TABS} value={tab} onChange={setTab} idPrefix="student" />
+          <div id="student-panel" role="tabpanel" aria-labelledby={`student-tab-${tab}`} className="space-y-4" data-testid={`panel-${tab}`}>
+            {tab === 'overview' && (
+              <>
+                {pace && <ExamCountdownCard exams={exams} goalMinutes={student.dailyGoalMinutes} pace={pace} today={student.date} forSupporter />}
+                {week ? (
+                  <WeekCard week={week} goalMinutes={student.dailyGoalMinutes} />
+                ) : (
+                  weekHistory.status === 'loading' && (
+                    <Card className="flex items-center justify-center gap-3 py-8 text-muted">
+                      <Spinner className="h-5 w-5 text-accent" /> Loading the week…
+                    </Card>
+                  )
+                )}
+                <TelegramUpdatesCard linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} />
+                <p className="flex gap-2 px-1 text-sm text-muted">
+                  <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    You only see study time, subjects, goal progress, streak, exams, the calendar, revision topics and mock tests, read-only. {student.name} shared their
+                    invite code with you, and you can stop following any time.
+                  </span>
+                </p>
+                <div className="text-center">
+                  <Button variant="ghost" onClick={stopFollowing} loading={removing}>
+                    Stop following {student.name}
+                  </Button>
+                </div>
+              </>
+            )}
+            {tab === 'calendar' && (
+              <MonthCalendar fetchHistory={fetchHistory} goalMinutes={student.dailyGoalMinutes} exams={exams} today={student.date} forSupporter />
+            )}
+            {tab === 'revision' && <StudentRevisions studentId={student.studentId} studentName={student.name} />}
+            {tab === 'tests' && <StudentMockTests studentId={student.studentId} studentName={student.name} />}
+            {tab === 'history' && <HistoryList fetchPage={fetchHistory} emptyText={`${student.name} hasn't recorded any sessions yet.`} />}
           </div>
         </>
       )}

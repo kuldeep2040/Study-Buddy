@@ -11,7 +11,8 @@ const CAN = [
   'This week: hours per day and per subject',
   'Your full study history (days, totals, subjects and sessions), including days before they linked',
   'Your revision planner: your topics and which revisions are done, due or late',
-  'A Telegram message when you start, pause, resume or stop studying, and at each Pomodoro break, if they connected Telegram',
+  'Your mock tests: scores, marks per subject, mistake counts, rank and percentile, and the score graph',
+  'A Telegram message when you start, pause, resume or stop studying, at each Pomodoro break, and when you add a mock test from the last 2 days, if they connected Telegram',
 ];
 
 // Things supporters can DO (not data they see). Boosts: owner's decision 2026-12-10.

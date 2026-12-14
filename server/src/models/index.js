@@ -8,3 +8,4 @@ export { PushSubscription } from './PushSubscription.js';
 export { Topic, TOPIC_SOURCES } from './Topic.js';
 export { Exam, MAX_EXAMS } from './Exam.js';
 export { Revision } from './Revision.js';
+export { MockTest, MAX_MOCK_TESTS } from './MockTest.js';

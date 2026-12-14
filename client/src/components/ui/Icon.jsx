@@ -3,6 +3,8 @@
 const PATHS = {
   home: <path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" />,
   stats: <path d="M5 20V10M10 20V4M15 20v-7M20 20v-4" />,
+  // a clipboard with a tick: mock tests
+  tests: <path d="M9 4h6v3H9zM9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15M9 14l2 2 4-4" />,
   revise: <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />,
   settings: (
     <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM10 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />

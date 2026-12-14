@@ -7,7 +7,7 @@
 import { env } from '../config/env.js';
 import { SupportLink } from '../models/SupportLink.js';
 import { formatIstTime } from '../utils/time.js';
-import { formatDuration, formatHoursMinutes } from '../utils/format.js';
+import { formatDuration, formatHoursMinutes, formatMarks, formatPercent } from '../utils/format.js';
 
 const TELEGRAM_TIMEOUT_MS = 8000; // don't wait forever if Telegram is slow
 
@@ -135,4 +135,27 @@ export function notifySessionAutoStopped(student, session) {
     `⏹️ ${student.name}'s ${session.subject} session ${why}. Studied ${formatDuration(session.durationMinutes)}.`,
     boostButton(student.id),
   );
+}
+
+/**
+ * A mock test was added (recent ones only, see mockTest.service.js). Always kind: a higher score is
+ * celebrated, a lower one never called a "drop". previousPercent = the test before it (null = none
+ * to compare with).
+ *   📝 Rahul logged JEE Mock 4: 182/300 (60.7%), up from 55% 📈
+ *   Percentile 97.21 · Rank 12,345
+ */
+export function notifyMockTestAdded(student, test, previousPercent = null) {
+  const exam = test.examName && !test.name.toLowerCase().includes(test.examName.toLowerCase()) ? ` (${test.examName})` : '';
+  let headline = `📝 ${student.name} logged ${test.name}${exam}: ${formatMarks(test.score)}/${formatMarks(test.maxScore)} (${formatPercent(test.percent)})`;
+  if (previousPercent !== null) {
+    if (test.percent > previousPercent) headline += `, up from ${formatPercent(previousPercent)} 📈`;
+    else if (test.percent === previousPercent) headline += '. Same as last time, steady 👍';
+    else headline += '. Every mock teaches something 💪';
+  }
+  const extras = [
+    test.percentile !== null && `Percentile ${test.percentile}`,
+    test.rank !== null && `Rank ${test.rank.toLocaleString('en-IN')}`,
+  ].filter(Boolean);
+  const text = extras.length > 0 ? `${headline}\n${extras.join(' · ')}` : headline;
+  return notifySupporters(student.id, text, boostButton(student.id));
 }

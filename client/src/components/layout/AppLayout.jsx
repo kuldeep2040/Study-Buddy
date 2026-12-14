@@ -10,6 +10,7 @@ const TABS_BY_ROLE = {
   student: [
     { to: '/', label: 'Home', icon: 'home', end: true },
     { to: '/stats', label: 'Stats', icon: 'stats' },
+    { to: '/tests', label: 'Tests', icon: 'tests' },
     { to: '/revise', label: 'Revise', icon: 'revise' },
     { to: '/settings', label: 'Settings', icon: 'settings' },
   ],
