@@ -7,6 +7,7 @@ import * as historyController from '../controllers/history.controller.js';
 import * as boostController from '../controllers/boost.controller.js';
 import * as revisionController from '../controllers/revision.controller.js';
 import * as mockTestController from '../controllers/mockTest.controller.js';
+import * as syllabusController from '../controllers/syllabus.controller.js';
 import { sendBoostSchema } from '../validators/boost.schemas.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -47,6 +48,13 @@ supporterRouter.get(
   validate({ params: studentParamsSchema }),
   requireLinkedStudent,
   mockTestController.ofLinkedStudent,
+);
+// The student's syllabus tracker (chapters + status, hidden ones marked hidden): read-only.
+supporterRouter.get(
+  '/students/:studentId/syllabus',
+  validate({ params: studentParamsSchema }),
+  requireLinkedStudent,
+  syllabusController.ofLinkedStudent,
 );
 // Send a boost (the supporter's own message; max BOOST_DAILY_LIMIT a day per student).
 supporterRouter.post(

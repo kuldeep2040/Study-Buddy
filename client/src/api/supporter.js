@@ -47,3 +47,9 @@ export async function getStudentMockTests(studentId, { signal } = {}) {
   const { data } = await api.get(`/supporter/students/${studentId}/mock-tests`, { signal });
   return data.tests;
 }
+
+/** A linked student's syllabus (read-only): same shape as the student's own, hidden chapters marked hidden. */
+export async function getStudentSyllabus(studentId, { signal } = {}) {
+  const { data } = await api.get(`/supporter/students/${studentId}/syllabus`, { signal });
+  return data.syllabus;
+}

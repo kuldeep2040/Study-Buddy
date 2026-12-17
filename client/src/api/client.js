@@ -16,13 +16,14 @@ export const api = axios.create({
 const CLEARS_AFTER_CHANGE = [
   ['/auth', 'ALL'],
   ['/onboarding', 'ALL'],
-  ['/settings', ['settings', 'streak', 'exams']], // goal → streak bar; exam fields → the exam list
+  ['/settings', ['settings', 'streak', 'exams', 'syllabus']], // goal → streak bar; exam fields → the exam list (+ which syllabus)
   ['/subjects', ['subjects']],
-  ['/exams', ['exams', 'settings']], // settings carry the NEXT exam (Home chip)
+  ['/exams', ['exams', 'settings', 'syllabus']], // settings carry the NEXT exam (Home chip); exam names pick the syllabus
   ['/sessions', ['streak', 'history']],
   ['/topics', ['topics', 'revisions']],
   ['/revisions', ['topics', 'revisions']],
   ['/mock-tests', ['mockTests']],
+  ['/syllabus', ['syllabus']],
   ['/links', ['links', 'supporter']],
   ['/supporter', ['supporter']],
   ['/boosts', []], // boosts aren't remembered (they must pop up live)

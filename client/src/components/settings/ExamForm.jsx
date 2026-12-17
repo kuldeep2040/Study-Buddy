@@ -5,6 +5,7 @@ import { todayIst } from '../../utils/format.js';
 import TextField from '../ui/TextField.jsx';
 import Button from '../ui/Button.jsx';
 import Alert from '../ui/Alert.jsx';
+import ExamQuickPicks from '../syllabus/ExamQuickPicks.jsx';
 
 export default function ExamForm({ exam = null, onSave, onCancel, onDelete }) {
   const [name, setName] = useState(exam?.name ?? '');
@@ -48,6 +49,7 @@ export default function ExamForm({ exam = null, onSave, onCancel, onDelete }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-3 rounded-2xl bg-surface-2 p-3" noValidate data-testid="exam-form">
       <TextField label="Exam name" name="examName" maxLength={60} placeholder="e.g. JEE Main" value={name} onChange={(e) => setName(e.target.value)} error={fieldErrors.name} autoFocus={!exam} />
+      <ExamQuickPicks value={name} onPick={setName} disabled={busy} />
       <TextField
         label="Exam date"
         name="examDate"

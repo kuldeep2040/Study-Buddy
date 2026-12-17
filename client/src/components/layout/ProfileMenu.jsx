@@ -1,5 +1,6 @@
 // Round "RT" avatar (your initials) in the top bar. Tap → a small menu with your name,
-// "Invite a supporter" (students: opens Settings with the invite code ready) and Log out.
+// Settings + "Invite a supporter" (students: Settings isn't a bottom tab for them, and the invite
+// opens Settings with the code ready) and Log out.
 // It closes when you tap outside it or press Escape.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -66,6 +67,20 @@ export default function ProfileMenu() {
             <p className="mt-0.5 text-xs text-faint">{user.role === 'student' ? 'Student' : 'Supporter'} account</p>
           </div>
           <div className="my-1 border-t border-line" />
+          {user.role === 'student' && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                navigate('/settings');
+              }}
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left font-semibold text-ink hover:bg-surface-2"
+            >
+              <Icon name="settings" className="h-5 w-5 text-accent" />
+              Settings
+            </button>
+          )}
           {user.role === 'student' && (
             <button
               type="button"

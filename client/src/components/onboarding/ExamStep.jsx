@@ -7,6 +7,7 @@ import StepShell from './StepShell.jsx';
 import TextField from '../ui/TextField.jsx';
 import Button from '../ui/Button.jsx';
 import Alert from '../ui/Alert.jsx';
+import ExamQuickPicks from '../syllabus/ExamQuickPicks.jsx';
 
 export default function ExamStep({ settings, onDone }) {
   const [examName, setExamName] = useState(settings.examName || '');
@@ -49,7 +50,9 @@ export default function ExamStep({ settings, onDone }) {
           onChange={(e) => setExamName(e.target.value)}
           error={fieldErrors.examName}
           maxLength={60}
+         
         />
+        <ExamQuickPicks value={examName} onPick={setExamName} disabled={saving} />
         <TextField
           label="Exam date"
           name="examDate"

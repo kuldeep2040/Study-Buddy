@@ -12,6 +12,7 @@ const CAN = [
   'Your full study history (days, totals, subjects and sessions), including days before they linked',
   'Your revision planner: your topics and which revisions are done, due or late',
   'Your mock tests: scores, marks per subject, mistake counts, rank and percentile, and the score graph',
+  'Your syllabus: every chapter and its status (not done, in progress, done, needs revision), including the chapters you hide',
   'A Telegram message when you start, pause, resume or stop studying, at each Pomodoro break, and when you add a mock test from the last 2 days, if they connected Telegram',
 ];
 

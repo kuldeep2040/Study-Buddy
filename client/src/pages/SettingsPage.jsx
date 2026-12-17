@@ -141,11 +141,11 @@ export default function SettingsPage() {
         />
       </CollapsibleCard>
 
-      <CollapsibleCard title="What your supporters can see" summary="Study time, goal progress, streak, exams, calendar, history, revision topics and mock tests · read-only · they can send you boosts">
+      <CollapsibleCard title="What your supporters can see" summary="Study time, goal progress, streak, exams, calendar, history, revision topics, mock tests and syllabus · read-only · they can send you boosts">
         <SharingInfo />
       </CollapsibleCard>
 
-      <CollapsibleCard title="Exams & daily goal" summary={examSummary(settings.data, examsState.exams)}>
+      <CollapsibleCard title="Exams & daily goal" summary={examSummary(settings.data, examsState.exams)} defaultOpen={location.state?.open === 'exams'}>
         <ExamList examsState={examsState} />
         <div className="mt-4 border-t border-line pt-4">
           <DailyGoalSettings settings={settings.data} onSaved={settings.setData} />

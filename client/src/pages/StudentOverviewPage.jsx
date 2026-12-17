@@ -28,12 +28,14 @@ import StudentMockTests from '../components/supporter/StudentMockTests.jsx';
 import ExamCountdownCard from '../components/stats/ExamCountdownCard.jsx';
 import MonthCalendar from '../components/stats/MonthCalendar.jsx';
 import PageTabs from '../components/ui/PageTabs.jsx';
+import StudentSyllabus from '../components/supporter/StudentSyllabus.jsx';
 
 const TABS = [
   { value: 'overview', label: 'Overview' },
   { value: 'calendar', label: 'Calendar' },
   { value: 'revision', label: 'Revision' },
   { value: 'tests', label: 'Tests' },
+  { value: 'syllabus', label: 'Syllabus' },
   { value: 'history', label: 'History' },
 ];
 
@@ -145,7 +147,7 @@ export default function StudentOverviewPage() {
                 <p className="flex gap-2 px-1 text-sm text-muted">
                   <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    You only see study time, subjects, goal progress, streak, exams, the calendar, revision topics and mock tests, read-only. {student.name} shared their
+                    You only see study time, subjects, goal progress, streak, exams, the calendar, revision topics, mock tests and syllabus, read-only. {student.name} shared their
                     invite code with you, and you can stop following any time.
                   </span>
                 </p>
@@ -161,6 +163,7 @@ export default function StudentOverviewPage() {
             )}
             {tab === 'revision' && <StudentRevisions studentId={student.studentId} studentName={student.name} />}
             {tab === 'tests' && <StudentMockTests studentId={student.studentId} studentName={student.name} />}
+            {tab === 'syllabus' && <StudentSyllabus studentId={student.studentId} studentName={student.name} />}
             {tab === 'history' && <HistoryList fetchPage={fetchHistory} emptyText={`${student.name} hasn't recorded any sessions yet.`} />}
           </div>
         </>

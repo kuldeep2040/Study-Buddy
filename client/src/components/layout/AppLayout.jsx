@@ -10,9 +10,10 @@ const TABS_BY_ROLE = {
   student: [
     { to: '/', label: 'Home', icon: 'home', end: true },
     { to: '/stats', label: 'Stats', icon: 'stats' },
+    { to: '/syllabus', label: 'Syllabus', icon: 'syllabus' },
     { to: '/tests', label: 'Tests', icon: 'tests' },
     { to: '/revise', label: 'Revise', icon: 'revise' },
-    { to: '/settings', label: 'Settings', icon: 'settings' },
+    // Settings is in the profile menu (avatar) for students (owner, 2026-12-17).
   ],
   supporter: [
     { to: '/supporter', label: 'Students', icon: 'students', end: true, alsoActiveFor: '/supporter/students' },

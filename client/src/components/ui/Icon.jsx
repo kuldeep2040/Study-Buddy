@@ -5,6 +5,8 @@ const PATHS = {
   stats: <path d="M5 20V10M10 20V4M15 20v-7M20 20v-4" />,
   // a clipboard with a tick: mock tests
   tests: <path d="M9 4h6v3H9zM9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15M9 14l2 2 4-4" />,
+  // an open book: the syllabus
+  syllabus: <path d="M12 6.5C10.2 5.2 7.4 4.6 4 5v13c3.4-.4 6.2.2 8 1.5m0-13c1.8-1.3 4.6-1.9 8-1.5v13c-3.4-.4-6.2.2-8 1.5m0-13v13" />,
   revise: <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />,
   settings: (
     <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM10 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
