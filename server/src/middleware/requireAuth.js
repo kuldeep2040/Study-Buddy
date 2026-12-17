@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { AUTH_COOKIE_NAME, clearAuthCookie, verifyAuthToken } from '../utils/authCookie.js';
+import { noteSecurity } from './requestLog.js';
 
 export async function requireAuth(req, res, next) {
   const token = req.cookies?.[AUTH_COOKIE_NAME];
@@ -16,17 +17,20 @@ export async function requireAuth(req, res, next) {
   let payload;
   try {
     payload = verifyAuthToken(token);
-  } catch {
-    // Tampered, expired, or signed with an old secret
+  } catch (error) {
+    // Tampered, expired, or signed with an old secret. Expired is normal (7 days); the rest is suspicious.
+    noteSecurity(req, error?.name === 'TokenExpiredError' ? 'token-expired' : 'token-invalid', {}, error?.name === 'TokenExpiredError' ? 'info' : 'warn');
     throw new AppError(401, 'Your login has expired. Please log in again.');
   }
 
   if (!mongoose.isValidObjectId(payload.sub)) {
+    noteSecurity(req, 'token-bad-user-id');
     throw new AppError(401, 'Please log in again');
   }
 
   const user = await User.findById(payload.sub).lean();
   if (!user) {
+    noteSecurity(req, 'token-user-gone', { claimedUser: payload.sub }); // e.g. a deleted account
     throw new AppError(401, 'Please log in again');
   }
 
@@ -35,6 +39,7 @@ export async function requireAuth(req, res, next) {
   // sending it, and the app would show "your password was changed" on every start).
   if ((payload.v ?? 0) !== (user.tokenVersion ?? 0)) {
     clearAuthCookie(res);
+    noteSecurity(req, 'token-revoked', { claimedUser: payload.sub }, 'info'); // old device after a password change
     throw new AppError(401, 'Your password was changed, so please log in again.', undefined, 'password-changed');
   }
 

@@ -11,7 +11,7 @@ import TopicList from '../revise/TopicList.jsx';
 
 export default function StudentRevisions({ studentId, studentName }) {
   const fetchPlan = useCallback((options) => getStudentRevisions(studentId, options), [studentId]);
-  const { data, status } = usePolledData(fetchPlan, { intervalMs: 60000 });
+  const { data, status } = usePolledData(fetchPlan, { intervalMs: 60000, cacheKey: `supporter:${studentId}:revisions` });
 
   return (
     <section className="space-y-3" aria-label="Revision" data-testid="student-revisions">

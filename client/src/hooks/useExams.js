@@ -5,9 +5,10 @@ import { useCallback } from 'react';
 import { addExam, deleteExam, listExams, updateExam } from '../api/exams.js';
 import { getErrorMessage } from '../api/client.js';
 import { usePolledData } from './usePolledData.js';
+import { todayIst } from '../utils/format.js';
 
 export function useExams({ onChanged } = {}) {
-  const polled = usePolledData(listExams, { intervalMs: 300000 });
+  const polled = usePolledData(listExams, { intervalMs: 300000, cacheKey: `exams:${todayIst()}` }); // daysLeft changes daily
   const { setData } = polled;
 
   const reload = useCallback(async () => {

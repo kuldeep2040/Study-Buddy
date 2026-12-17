@@ -8,6 +8,7 @@ import { SupportLink } from '../models/SupportLink.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { generateLinkToken } from '../utils/codes.js';
+import { logEvent } from '../utils/logger.js';
 
 const CONNECT_CODE_TTL_MS = 60 * 60 * 1000; // the t.me link works for 1 hour
 const OPEN = ['active']; // links that can have Telegram (a list, so it's easy to extend)
@@ -101,6 +102,9 @@ export async function replyToUpdate(update) {
     { supporterId: link.supporterId, status: { $in: OPEN }, telegramChatId: null, telegramDisconnectedAt: null },
     { $set: { telegramChatId: String(chatId), telegramConnectedAt: new Date() } },
   );
+
+  // Who now gets this student's updates in Telegram (ids only; never the chat id or the code).
+  logEvent('info', 'security', 'telegram-connected', { supporter: link.supporterId, link: link._id });
 
   const student = await User.findById(link.studentId).select('name').lean();
   const studentName = student?.name ?? 'your student';

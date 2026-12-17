@@ -6,7 +6,7 @@ import { getErrorMessage } from '../api/client.js';
 import { usePolledData } from './usePolledData.js';
 
 export function useMockTests() {
-  const polled = usePolledData(mockTestsApi.listMockTests, { intervalMs: 300000 });
+  const polled = usePolledData(mockTestsApi.listMockTests, { intervalMs: 300000, cacheKey: 'mockTests' });
   const { setData } = polled;
 
   const reload = useCallback(async () => setData(await mockTestsApi.listMockTests()), [setData]);

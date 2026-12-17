@@ -8,6 +8,7 @@ import { env } from './config/env.js';
 import { apiRouter } from './routes/index.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { requestLog } from './middleware/requestLog.js';
 
 export const app = express();
 
@@ -15,6 +16,7 @@ export const app = express();
 app.set('trust proxy', 1);
 
 // --- Middleware (runs on every request, top to bottom) ---
+app.use(requestLog); // FIRST: request id + a log line for errors and security events
 app.use(helmet()); // safe HTTP headers
 app.use(
   cors({

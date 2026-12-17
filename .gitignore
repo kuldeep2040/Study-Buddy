@@ -24,3 +24,5 @@ npm-debug.log*
 # Deployment tool folders
 .vercel
 CLAUDE.md
+# Private notes for Claude (moved out of CLAUDE.md to save tokens)
+notes/

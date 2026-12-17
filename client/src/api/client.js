@@ -1,12 +1,43 @@
 // One shared axios instance for every API call in the app.
 // Components never import axios directly — they use the functions in src/api/*.js.
 import axios from 'axios';
+import { clearAllCache, clearCache } from './cache.js';
 
 export const api = axios.create({
   // "/api" → same site as the app. Vite (dev) or Vercel (prod) forwards it to the Express server.
   baseURL: import.meta.env.VITE_API_URL || '/api',
   withCredentials: true, // send our httpOnly login cookie with every request
   timeout: 60000, // Render's free tier can take ~30–50s to wake up, so be patient
+});
+
+// After a successful CHANGE, forget the remembered answers it affects (see cache.js), so no screen
+// can show old data after an edit. Matched by the start of the URL; anything not listed (a new
+// endpoint someone forgets to add here) clears everything, the safe choice.
+const CLEARS_AFTER_CHANGE = [
+  ['/auth', 'ALL'],
+  ['/onboarding', 'ALL'],
+  ['/settings', ['settings', 'streak', 'exams']], // goal → streak bar; exam fields → the exam list
+  ['/subjects', ['subjects']],
+  ['/exams', ['exams', 'settings']], // settings carry the NEXT exam (Home chip)
+  ['/sessions', ['streak', 'history']],
+  ['/topics', ['topics', 'revisions']],
+  ['/revisions', ['topics', 'revisions']],
+  ['/mock-tests', ['mockTests']],
+  ['/links', ['links', 'supporter']],
+  ['/supporter', ['supporter']],
+  ['/boosts', []], // boosts aren't remembered (they must pop up live)
+  ['/push', []],
+];
+
+api.interceptors.response.use((response) => {
+  const method = response.config.method?.toLowerCase();
+  if (method && method !== 'get') {
+    const url = response.config.url ?? '';
+    const match = CLEARS_AFTER_CHANGE.find(([prefix]) => url === prefix || url.startsWith(`${prefix}/`));
+    if (!match || match[1] === 'ALL') clearAllCache();
+    else clearCache(...match[1]);
+  }
+  return response;
 });
 
 // Turns any axios error into a plain, human-readable message for the UI.

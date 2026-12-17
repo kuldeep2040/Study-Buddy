@@ -50,12 +50,13 @@ const fetchLastSevenDays = ({ signal }) => getMyHistory({ days: 7, before: today
 
 export default function StatsPage() {
   const [range, setRange] = useState('week');
-  const history = useWeekHistory(getMyHistory);
-  const settings = usePolledData(getSettings, { intervalMs: 300000 });
-  const streak = usePolledData(getStreak, { intervalMs: 120000 }).data;
-  const exams = usePolledData(listExams, { intervalMs: 300000 }).data;
+  const istDay = todayIst(); // in the cache keys: these answers change at midnight
+  const history = useWeekHistory(getMyHistory, 'history:week');
+  const settings = usePolledData(getSettings, { intervalMs: 300000, cacheKey: `settings:${istDay}` });
+  const streak = usePolledData(getStreak, { intervalMs: 120000, cacheKey: `streak:${istDay}` }).data;
+  const exams = usePolledData(listExams, { intervalMs: 300000, cacheKey: `exams:${istDay}` }).data;
   // The last 7 FULL days (today isn't over), for the countdown's pace check.
-  const recent = usePolledData(fetchLastSevenDays, { intervalMs: 600000 }).data;
+  const recent = usePolledData(fetchLastSevenDays, { intervalMs: 600000, cacheKey: `history:recent:${istDay}` }).data;
   const pace = useMemo(
     () => (recent ? recentDailyAverage(recent.days, { today: todayIst(), hasOlderHistory: recent.nextBefore !== null }) : null),
     [recent],
@@ -100,7 +101,7 @@ export default function StatsPage() {
       )}
 
       {range === 'month' && settings.data && (
-        <MonthCalendar fetchHistory={getMyHistory} goalMinutes={goalMinutes} exams={exams ?? NO_EXAMS} today={todayIst()} />
+        <MonthCalendar fetchHistory={getMyHistory} cacheKey="history:month" goalMinutes={goalMinutes} exams={exams ?? NO_EXAMS} today={todayIst()} />
       )}
 
       {range === 'week' && week && settings.data && (

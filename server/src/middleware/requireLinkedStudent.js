@@ -6,6 +6,7 @@
 // Use after requireAuth + requireRole('supporter') + validate({ params: studentParamsSchema }).
 import { SupportLink } from '../models/SupportLink.js';
 import { AppError } from '../utils/AppError.js';
+import { noteSecurity } from './requestLog.js';
 
 export async function requireLinkedStudent(req, res, next) {
   const { studentId } = req.valid.params;
@@ -19,6 +20,8 @@ export async function requireLinkedStudent(req, res, next) {
     .lean();
 
   if (!link) {
+    // Usually a supporter who just stopped following (an old tab), but could be someone guessing ids.
+    noteSecurity(req, 'supporter-not-linked', { student: studentId });
     // 404, not 403: an unlinked supporter shouldn't even learn whether this student exists.
     throw new AppError(404, 'Student not found');
   }

@@ -13,7 +13,7 @@ import MockTestList from '../tests/MockTestList.jsx';
 
 export default function StudentMockTests({ studentId, studentName }) {
   const fetchTests = useCallback((options) => getStudentMockTests(studentId, options), [studentId]);
-  const { data: tests, status } = usePolledData(fetchTests, { intervalMs: 60000 });
+  const { data: tests, status } = usePolledData(fetchTests, { intervalMs: 60000, cacheKey: `supporter:${studentId}:mockTests` });
   const [filter, setFilter] = useState('all');
 
   const filterOptions = useMemo(() => examFilterOptions(tests ?? []), [tests]);

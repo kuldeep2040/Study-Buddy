@@ -46,10 +46,11 @@ export default function StudentOverviewPage() {
   const fetchOverview = useCallback((options) => getStudentOverview(studentId, options), [studentId]);
   const fetchHistory = useCallback((options) => getStudentHistory(studentId, options), [studentId]);
   const { data, receivedAt, status, error, refresh } = usePolledData(fetchOverview, { intervalMs: 20000 });
-  const weekHistory = useWeekHistory(fetchHistory);
+  // Overview stays live (no cache); the slower parts are remembered per student across tabs.
+  const weekHistory = useWeekHistory(fetchHistory, `supporter:${studentId}:week`);
   // The student's last 7 full days, for the countdown's pace check (same maths as their own Stats).
   const fetchRecent = useCallback((options) => getStudentHistory(studentId, { ...options, days: 7, before: todayForPace() }), [studentId]);
-  const recent = usePolledData(fetchRecent, { intervalMs: 600000 }).data;
+  const recent = usePolledData(fetchRecent, { intervalMs: 600000, cacheKey: `supporter:${studentId}:recent:${todayForPace()}` }).data;
   const [removing, setRemoving] = useState(false);
   const [boostOpen, setBoostOpen] = useState(false);
   // The open tab lives in the URL (?tab=tests), so a refresh or the Back button keeps it.
@@ -156,7 +157,7 @@ export default function StudentOverviewPage() {
               </>
             )}
             {tab === 'calendar' && (
-              <MonthCalendar fetchHistory={fetchHistory} goalMinutes={student.dailyGoalMinutes} exams={exams} today={student.date} forSupporter />
+              <MonthCalendar fetchHistory={fetchHistory} cacheKey={`supporter:${studentId}:month`} goalMinutes={student.dailyGoalMinutes} exams={exams} today={student.date} forSupporter />
             )}
             {tab === 'revision' && <StudentRevisions studentId={student.studentId} studentName={student.name} />}
             {tab === 'tests' && <StudentMockTests studentId={student.studentId} studentName={student.name} />}

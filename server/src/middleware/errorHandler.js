@@ -12,8 +12,11 @@ export function errorHandler(err, req, res, next) {
 
   if (statusCode >= 500) {
     // Unexpected bug → log the full error for us (never the request body: it may contain a password).
-    console.error(`💥 ${req.method} ${req.originalUrl} →`, err);
+    console.error(`💥 ${req.method} ${req.originalUrl.split('?')[0]} req=${req.id} →`, err);
   }
+  // For the request log line (middleware/requestLog.js): our own wording, never a secret.
+  res.locals.errorMessage = message;
+  res.locals.errorCode = code;
 
   const body = { message };
   if (details) body.details = details;

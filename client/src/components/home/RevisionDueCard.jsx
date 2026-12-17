@@ -3,10 +3,11 @@
 import { Link } from 'react-router-dom';
 import { getRevisionsToday } from '../../api/revisions.js';
 import { usePolledData } from '../../hooks/usePolledData.js';
+import { todayIst } from '../../utils/format.js';
 import Icon from '../ui/Icon.jsx';
 
 export default function RevisionDueCard() {
-  const { data } = usePolledData(getRevisionsToday, { intervalMs: 300000 });
+  const { data } = usePolledData(getRevisionsToday, { intervalMs: 300000, cacheKey: `revisions:today:${todayIst()}` });
   const due = data?.due ?? [];
   if (due.length === 0) return null;
   const late = due.filter((r) => r.daysLate > 0).length;

@@ -19,6 +19,8 @@
 import { rateLimit } from 'express-rate-limit';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
+import { maskEmail } from '../utils/logger.js';
+import { noteSecurity } from './requestLog.js';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -51,7 +53,10 @@ function makeLimiter({ name, windowMs, limit, keyGenerator, message, ...options 
     legacyHeaders: false, // no old X-RateLimit-* headers
     // Over the limit: hand an AppError to our central errorHandler, like every other error.
     // (express-rate-limit has already set the status and the Retry-After header by then.)
-    handler: (req, res, next) => next(new AppError(429, message(waitText(req)))),
+    handler: (req, res, next) => {
+      noteSecurity(req, 'rate-limited', { limit: name, email: maskEmail(req.valid?.body?.email) });
+      next(new AppError(429, message(waitText(req))));
+    },
     ...options,
   });
 }

@@ -11,7 +11,7 @@ import { listMyLinks } from '../api/links.js';
 import { getSettings } from '../api/settings.js';
 import { getStreak } from '../api/stats.js';
 import { liveStreak } from '../utils/streak.js';
-import { greetingForNow } from '../utils/format.js';
+import { greetingForNow, todayIst } from '../utils/format.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
@@ -35,12 +35,14 @@ export default function HomePage() {
   const { user } = useAuth();
   const study = useStudySession();
   const subjectsState = useSubjects();
-  // Links re-check every 20s, so a newly linked supporter appears without a refresh.
-  const links = usePolledData(listMyLinks, { intervalMs: 20000 });
-  const settings = usePolledData(getSettings, { intervalMs: 300000 });
+  // Cache keys carry the date: days-left / "today counts" change at midnight (see api/cache.js).
+  const istDay = todayIst();
+  // Links re-check every minute, so a newly linked supporter appears without a refresh (rare event).
+  const links = usePolledData(listMyLinks, { intervalMs: 60000, cacheKey: 'links' });
+  const settings = usePolledData(getSettings, { intervalMs: 300000, cacheKey: `settings:${istDay}` });
   // The streak from the server (re-checked every 2 min); liveStreak() below adds today the moment
   // the running session pushes today's total over the bar.
-  const streakData = usePolledData(getStreak, { intervalMs: 120000 });
+  const streakData = usePolledData(getStreak, { intervalMs: 120000, cacheKey: `streak:${istDay}` });
   const [editingSubjects, setEditingSubjects] = useState(false);
   const today = useTodayTotal(study.todaySessions, study.clockOffsetMs);
   // Only once today's sessions are loaded: before that today's total is 0, which would briefly say

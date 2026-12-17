@@ -23,11 +23,11 @@ function Tile({ label, value }) {
   );
 }
 
-export default function MonthCalendar({ fetchHistory, goalMinutes, exams = [], today, forSupporter = false }) {
+export default function MonthCalendar({ fetchHistory, cacheKey = null, goalMinutes, exams = [], today, forSupporter = false }) {
   const currentMonth = monthOf(today);
   const [month, setMonth] = useState(currentMonth);
   const [selectedDate, setSelectedDate] = useState(today);
-  const history = useMonthHistory(fetchHistory, month, currentMonth);
+  const history = useMonthHistory(fetchHistory, month, currentMonth, cacheKey);
 
   // Forward: up to this month or the month of the last exam, whichever is later.
   const lastMonth = exams.reduce((latest, exam) => (monthOf(exam.date) > latest ? monthOf(exam.date) : latest), currentMonth);

@@ -11,7 +11,7 @@ import { useSubjects } from '../hooks/useSubjects.js';
 import { useTheme } from '../hooks/useTheme.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { PUSH_SUMMARY, usePushNotifications } from '../hooks/usePushNotifications.js';
-import { daysUntil, formatDuration } from '../utils/format.js';
+import { daysUntil, formatDuration, todayIst } from '../utils/format.js';
 import { prettyCode } from '../utils/share.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -61,8 +61,9 @@ function examSummary({ examName, examDate, dailyGoalMinutes }, exams) {
 }
 
 export default function SettingsPage() {
-  const links = usePolledData(listMyLinks, { intervalMs: 15000 });
-  const settings = usePolledData(getSettings, { intervalMs: 300000 });
+  // Links every 30 s: a supporter who just used the invite code shows up by itself.
+  const links = usePolledData(listMyLinks, { intervalMs: 30000, cacheKey: 'links' });
+  const settings = usePolledData(getSettings, { intervalMs: 300000, cacheKey: `settings:${todayIst()}` });
   // After an exam change, reload the settings too: their examName/examDate = the NEXT exam.
   const examsState = useExams({ onChanged: settings.refresh });
   const subjectsState = useSubjects();

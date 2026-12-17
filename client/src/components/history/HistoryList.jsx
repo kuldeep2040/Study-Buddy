@@ -38,7 +38,9 @@ export default function HistoryList({ fetchPage, emptyText = 'No study sessions 
   const lastRefreshKey = useRef(refreshKey);
   useEffect(() => {
     if (refreshKey === undefined || refreshKey === lastRefreshKey.current) return undefined;
+    const isFirstSignal = !lastRefreshKey.current; // 0 → the week's FIRST answer: the first page above is just as new
     lastRefreshKey.current = refreshKey;
+    if (isFirstSignal) return undefined;
     const controller = new AbortController();
     fetchPage({ signal: controller.signal })
       .then((page) => {

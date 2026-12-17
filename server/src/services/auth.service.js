@@ -73,7 +73,7 @@ export async function changePassword(userId, { currentPassword, newPassword, kee
   const updated = await User.findOneAndUpdate(
     { _id: user._id, tokenVersion: user.tokenVersion },
     { $set: { passwordHash, passwordChangedAt: new Date() }, $inc: { tokenVersion: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!updated) {
     throw new AppError(409, 'Your password was just changed on another device. Please log in again.');

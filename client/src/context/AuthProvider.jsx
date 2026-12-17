@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthContext } from './authContext.js';
 import * as authApi from '../api/auth.js';
 import { api } from '../api/client.js';
+import { clearAllCache } from '../api/cache.js';
 import { dropDeviceSubscription, forgetDeviceOnLogout, syncPushSubscription } from '../utils/push.js';
 import { rememberLogoutReason } from '../utils/logoutReason.js';
 
@@ -144,6 +145,14 @@ export default function AuthProvider({ children }) {
       setUser(null); // even if the request fails, log out locally
     }
   }, []);
+
+  // Another account (or none) → forget every remembered answer (api/cache.js), so nobody on a
+  // shared phone ever sees the previous person's data. (Login/logout requests clear it too; this
+  // also covers being logged out by the server, e.g. after a password change elsewhere.)
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    clearAllCache();
+  }, [userId]);
 
   // For when the server sends back a fresh user object (e.g. after finishing onboarding).
   const updateUser = useCallback((updated) => setUser(updated), []);

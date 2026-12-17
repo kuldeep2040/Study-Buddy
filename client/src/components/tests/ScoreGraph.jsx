@@ -1,7 +1,7 @@
 // Score trend as a hand-drawn SVG line chart (no chart library). Percent, not marks, so tests out
 // of different totals can be compared. Points are evenly spaced, oldest → newest (the last 20).
 // The overall line is teal; tapping a subject chip adds that subject's line in its own colour.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { subjectColor } from '../../utils/subjectColors.js';
 import { chronological, formatPercent, percentRange, shortDay, subjectsInTests } from '../../utils/mockTests.js';
 
@@ -16,8 +16,9 @@ function linePath(points) {
 
 export default function ScoreGraph({ tests }) {
   const [shown, setShown] = useState([]); // subject names whose lines are on
-  const ordered = chronological(tests).slice(-MAX_POINTS);
-  const subjects = subjectsInTests(ordered);
+  // Sorting up to 300 tests: only redone when the list itself changes, not on every chip tap.
+  const ordered = useMemo(() => chronological(tests).slice(-MAX_POINTS), [tests]);
+  const subjects = useMemo(() => subjectsInTests(ordered), [ordered]);
   const activeSubjects = shown.filter((name) => subjects.includes(name));
 
   const subjectPercents = activeSubjects.flatMap((name) =>

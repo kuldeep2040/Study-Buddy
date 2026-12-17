@@ -5,10 +5,13 @@ import { useCallback, useState } from 'react';
 import * as revisionsApi from '../api/revisions.js';
 import { getErrorMessage } from '../api/client.js';
 import { usePolledData } from './usePolledData.js';
+import { todayIst } from '../utils/format.js';
 
 export function useRevisionPlanner() {
-  const today = usePolledData(revisionsApi.getRevisionsToday, { intervalMs: 300000 });
-  const topics = usePolledData(revisionsApi.listTopics, { intervalMs: 300000 });
+  // Keys carry the date: what's due / how late changes at midnight. Same key as Home's RevisionDueCard.
+  const istDay = todayIst();
+  const today = usePolledData(revisionsApi.getRevisionsToday, { intervalMs: 300000, cacheKey: `revisions:today:${istDay}` });
+  const topics = usePolledData(revisionsApi.listTopics, { intervalMs: 300000, cacheKey: `topics:${istDay}` });
   const [busyId, setBusyId] = useState(null); // the revision being ticked / un-ticked
   const [error, setError] = useState('');
 
