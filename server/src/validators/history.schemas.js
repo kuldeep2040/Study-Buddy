@@ -10,4 +10,6 @@ export const historyQuerySchema = z.object({
     .max(60, { error: 'days can be at most 60' })
     .default(14),
   before: dateString('before date').optional(),
+  // page → the History list's pages of 5 study days (then days/before are ignored).
+  page: z.coerce.number({ error: 'page must be a number' }).int().min(1, { error: 'page must be at least 1' }).max(10000).optional(),
 });

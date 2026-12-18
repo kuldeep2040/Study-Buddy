@@ -9,7 +9,7 @@ import { AuthContext } from './authContext.js';
 import * as authApi from '../api/auth.js';
 import { api } from '../api/client.js';
 import { clearAllCache } from '../api/cache.js';
-import { dropDeviceSubscription, forgetDeviceOnLogout, syncPushSubscription } from '../utils/push.js';
+import { dropDeviceSubscription, forgetDeviceOnLogout, syncPushForStudent } from '../utils/pushAccount.js';
 import { rememberLogoutReason } from '../utils/logoutReason.js';
 
 // "Log out" pressed while offline: the server never cleared the login cookie (and JavaScript can't
@@ -108,12 +108,13 @@ export default function AuthProvider({ children }) {
   }, []);
 
   // A student with notifications on: tell the server this device's current push address
-  // (it may have changed since last time). Runs once per login / app start. Does nothing otherwise.
+  // (it may have changed since last time). If the app switched this student's notifications off
+  // at logout / login expiry, switch them back on. Runs once per login / app start.
   // A supporter on a device a student used before: drop that student's leftover push address.
   const pushUserId = user?.role === 'student' ? user.id : null;
   const isSupporter = user?.role === 'supporter';
   useEffect(() => {
-    if (pushUserId) syncPushSubscription();
+    if (pushUserId) syncPushForStudent(pushUserId);
   }, [pushUserId]);
   useEffect(() => {
     if (isSupporter) dropDeviceSubscription();

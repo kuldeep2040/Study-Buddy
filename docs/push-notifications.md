@@ -148,6 +148,7 @@ sendPushToUser(userId, { title, body, tag, kind }, { ttlSeconds, urgency })
 | `client/src/hooks/usePushNotifications.js` | The card's state: on / off / blocked / "install first" … |
 | `client/src/components/settings/NotificationSettings.jsx` | Settings → **Notifications**: Turn on (no Turn off: phone/browser settings), "Show boost messages on the lock screen". |
 | `client/src/context/AuthProvider.jsx` | On login/app start: re-sync this device. On logout: remove it. |
+| `client/src/utils/pushAccount.js` | Login-related push: switch off at logout / expired login, and back on when the same student logs in again (only if it was on before). |
 | `server` `Settings.pushShowText` | The lock-screen switch (default **on**). Used in Step 4 for boosts. |
 
 ### What is a service worker, again?
@@ -178,6 +179,7 @@ tap "Turn on notifications"
 - **App start (logged-in student):** `syncPushSubscription()` re-sends this device's current address. It fixes: the browser renewed the address, the server's keys changed, or the server deleted it. It never asks for permission.
 - **`pushsubscriptionchange`:** the rare event when the browser itself replaces the address (mostly Firefox). The service worker sends the new one straight to the server.
 - **Logout:** first remove the device (server *and* browser), *then* log out. Otherwise the next person who logs in on this browser would get our notifications. (Waits at most 5 s, so logout can't hang.)
+- **Logging back in:** if notifications were on when the app switched them off (logout, the 7-day login expired, a supporter logged in here), the app leaves a small note in `localStorage`. When the **same** student logs in again and the browser still allows notifications, they are switched back on without asking. Off before → stays off. A different person → stays off.
 
 ### iPhone / iPad 🍎
 Push works only in the **installed** app (Safari → Share → **Add to Home Screen**), on **iOS 16.4+**, on the real **https** site. In Safari's normal tab the card shows these install steps instead of the button.

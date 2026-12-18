@@ -14,8 +14,8 @@ export async function getStudentOverview(studentId, { signal } = {}) {
 }
 
 /** Same shape as the student's own history. */
-export async function getStudentHistory(studentId, { days, before, signal } = {}) {
-  const { data } = await api.get(`/supporter/students/${studentId}/history`, { params: { days, before }, signal });
+export async function getStudentHistory(studentId, { days, before, page, signal } = {}) {
+  const { data } = await api.get(`/supporter/students/${studentId}/history`, { params: { days, before, page }, signal });
   return data;
 }
 
