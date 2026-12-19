@@ -4,13 +4,14 @@
 // "Hidden" tag for the chapters the student hid.
 import { useState } from 'react';
 import { getErrorMessage, getFormErrors } from '../../api/client.js';
+import { unitWords } from '../../utils/syllabus.js';
 import ChapterMenu from './ChapterMenu.jsx';
 import StatusChip from './StatusChip.jsx';
 import TextField from '../ui/TextField.jsx';
 import Button from '../ui/Button.jsx';
 import Alert from '../ui/Alert.jsx';
 
-export default function ChapterRow({ chapter, readOnly = false, actions }) {
+export default function ChapterRow({ chapter, unit, readOnly = false, actions }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(chapter.name);
   const [busy, setBusy] = useState(false);
@@ -32,7 +33,7 @@ export default function ChapterRow({ chapter, readOnly = false, actions }) {
 
   function submitRename(event) {
     event.preventDefault();
-    if (!name.trim()) return setError('Please enter a chapter name');
+    if (!name.trim()) return setError(`Please enter a ${unitWords(unit).one} name`);
     if (name.trim() === chapter.name) return setRenaming(false);
     run(() => actions.rename(chapter, name.trim()));
   }
@@ -62,6 +63,7 @@ export default function ChapterRow({ chapter, readOnly = false, actions }) {
         ) : (
           <ChapterMenu
             chapter={chapter}
+            unit={unit}
             onPick={(status) => actions.setStatus(chapter, status)}
             onHide={() => run(() => actions.setHidden(chapter, true))}
             onRename={() => {
@@ -76,7 +78,7 @@ export default function ChapterRow({ chapter, readOnly = false, actions }) {
 
       {renaming && (
         <form onSubmit={submitRename} className="mb-2 space-y-2 rounded-2xl bg-surface-2 p-3" noValidate data-testid="rename-form">
-          <TextField label="Chapter name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus />
+          <TextField label={`${unitWords(unit).One} name`} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus />
           <div className="flex gap-2">
             <Button type="submit" className="flex-1" loading={busy}>
               Save

@@ -4,7 +4,7 @@
 import { useCallback } from 'react';
 import { getStudentSyllabus } from '../../api/supporter.js';
 import { usePolledData } from '../../hooks/usePolledData.js';
-import { syllabusLabel } from '../../utils/syllabus.js';
+import { overallUnitWords, syllabusLabel } from '../../utils/syllabus.js';
 import Card from '../ui/Card.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import SyllabusOverview from '../syllabus/SyllabusOverview.jsx';
@@ -27,8 +27,8 @@ export default function StudentSyllabus({ studentId, studentName }) {
         </Card>
       ) : (
         <>
-          {syllabus.syllabuses.length > 0 && <p className="px-1 text-sm text-muted">{syllabusLabel(syllabus)} chapters</p>}
-          <SyllabusOverview totals={syllabus.totals} title={`${studentName}'s progress`} />
+          {syllabus.syllabuses.length > 0 && <p className="px-1 text-sm text-muted">{syllabusLabel(syllabus)} {overallUnitWords(syllabus.sections).many}</p>}
+          <SyllabusOverview totals={syllabus.totals} title={`${studentName}'s progress`} items={overallUnitWords(syllabus.sections).many} />
           {syllabus.sections.map((section) => (
             <SubjectSection key={section.subject} section={section} defaultOpen={syllabus.sections.length === 1} readOnly />
           ))}

@@ -2,6 +2,7 @@
 // Stays open after saving, so several chapters can be added in a row.
 import { useState } from 'react';
 import { getFormErrors } from '../../api/client.js';
+import { unitWords } from '../../utils/syllabus.js';
 import ChipPicker from '../tests/ChipPicker.jsx';
 import TextField from '../ui/TextField.jsx';
 import Button from '../ui/Button.jsx';
@@ -9,7 +10,7 @@ import Alert from '../ui/Alert.jsx';
 
 const OTHER = '__other__';
 
-export default function AddChapterForm({ subjects, initialSubject, onSave, onClose }) {
+export default function AddChapterForm({ subjects, initialSubject, unitOf = () => undefined, onSave, onClose }) {
   // null = not picked yet: follow the list (it may still be loading when the form opens).
   const [picked, setPicked] = useState(initialSubject ?? null);
   const subject = picked ?? subjects[0] ?? OTHER;
@@ -22,6 +23,7 @@ export default function AddChapterForm({ subjects, initialSubject, onSave, onClo
   const [addedAny, setAddedAny] = useState(false); // then the second button says Done, not Cancel
 
   const typing = subject === OTHER;
+  const words = unitWords(typing ? undefined : unitOf(subject)); // "Question" in a DSA section
   const options = [...subjects.map((s) => ({ value: s, label: s })), { value: OTHER, label: '+ Other subject' }];
 
   async function handleSubmit(event) {
@@ -29,7 +31,7 @@ export default function AddChapterForm({ subjects, initialSubject, onSave, onClo
     const finalSubject = (typing ? otherSubject : subject).trim();
     const missing = {};
     if (!finalSubject) missing.subject = 'Please enter a subject';
-    if (!name.trim()) missing.name = 'Please enter a chapter name';
+    if (!name.trim()) missing.name = `Please enter a ${words.one} name`;
     setAdded('');
     if (Object.keys(missing).length) return setFieldErrors(missing);
     setBusy(true);
@@ -59,10 +61,10 @@ export default function AddChapterForm({ subjects, initialSubject, onSave, onClo
         <TextField label="New subject" name="subject" maxLength={30} placeholder="e.g. English" value={otherSubject} onChange={(e) => setOtherSubject(e.target.value)} error={fieldErrors.subject} />
       )}
       <TextField
-        label="Chapter"
+        label={words.One}
         name="chapterName"
         maxLength={80}
-        placeholder="e.g. Mathematical Induction"
+        placeholder={words.one === 'question' ? 'e.g. Two Sum' : 'e.g. Mathematical Induction'}
         value={name}
         onChange={(e) => setName(e.target.value)}
         error={fieldErrors.name}
@@ -72,7 +74,7 @@ export default function AddChapterForm({ subjects, initialSubject, onSave, onClo
       <Alert tone="success">{added}</Alert>
       <div className="flex gap-2">
         <Button type="submit" className="flex-1" loading={busy}>
-          Add chapter
+          Add {words.one}
         </Button>
         <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
           {addedAny ? 'Done' : 'Cancel'}

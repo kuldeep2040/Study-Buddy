@@ -2,12 +2,12 @@
 // other actions: Hide (built-in chapters) or Rename / Delete (the student's own chapters).
 // Closes on a pick, a tap outside, or Escape. Opens upward when there's no room below (bottom tab bar).
 import { useEffect, useRef, useState } from 'react';
-import { CHAPTER_STATUSES } from '../../utils/syllabus.js';
+import { CHAPTER_STATUSES, unitWords } from '../../utils/syllabus.js';
 import StatusChip from './StatusChip.jsx';
 
 const MENU_HEIGHT = 300; // about the tallest menu (4 statuses + 2 actions), to decide up or down
 
-export default function ChapterMenu({ chapter, onPick, onHide, onRename, onDelete }) {
+export default function ChapterMenu({ chapter, unit, onPick, onHide, onRename, onDelete }) {
   const [open, setOpen] = useState(false);
   const [upward, setUpward] = useState(false);
   const rootRef = useRef(null);
@@ -104,7 +104,7 @@ export default function ChapterMenu({ chapter, onPick, onHide, onRename, onDelet
             <button type="button" role="menuitem" onClick={choose(onHide)} className={`${item} items-start py-2 text-ink-soft`}>
               <span aria-hidden="true" className="w-5 text-center">🙈</span>
               <span>
-                Hide this chapter
+                Hide this {unitWords(unit).one}
                 <span className="block text-xs font-normal text-muted">Not studying it? It won&apos;t count in your progress. Supporters see it as hidden.</span>
               </span>
             </button>

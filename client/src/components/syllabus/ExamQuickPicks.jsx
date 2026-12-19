@@ -1,4 +1,4 @@
-// "JEE Main · JEE Advanced · NEET UG" chips under the exam name: one tap fills the name in.
+// "JEE Main · JEE Advanced · NEET UG · DSA Interview" chips under the exam name: one tap fills the name in.
 // These names switch on the built-in chapter list on the Syllabus tab.
 import { EXAM_QUICK_PICKS } from '../../utils/syllabus.js';
 
@@ -29,7 +29,7 @@ export default function ExamQuickPicks({ value, onPick, disabled = false }) {
         );
       })}
       </div>
-      <p className="text-xs text-muted">JEE or NEET in the name fills your Syllabus tab with its chapters.</p>
+      <p className="text-xs text-muted">JEE, NEET, DSA or “interview” in the name fills your Syllabus tab with its list.</p>
     </div>
   );
 }

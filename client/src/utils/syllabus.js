@@ -51,6 +51,23 @@ export function percentDone(counts) {
   return counts.total ? Math.round((counts.done / counts.total) * 100) : 0;
 }
 
+const UNIT_WORDS = {
+  chapter: { one: 'chapter', many: 'chapters', One: 'Chapter' },
+  question: { one: 'question', many: 'questions', One: 'Question' },
+  topic: { one: 'topic', many: 'topics', One: 'Topic' },
+};
+
+/** What one item of a section is called: chapters (JEE / NEET, own subjects) or questions (DSA). */
+export function unitWords(unit) {
+  return UNIT_WORDS[unit] ?? UNIT_WORDS.chapter;
+}
+
+/** The word for the whole syllabus: chapters, questions, or "topics" when both kinds are there. */
+export function overallUnitWords(sections) {
+  const units = new Set(sections.map((section) => section.unit ?? 'chapter'));
+  return units.size > 1 ? UNIT_WORDS.topic : unitWords([...units][0]);
+}
+
 /** "JEE Main · NEET UG" → for the subtitle. */
 export function syllabusLabel(syllabus) {
   return syllabus.syllabuses.map((s) => s.label).join(' · ');
@@ -79,9 +96,33 @@ export function subjectChoices(syllabus, settingsSubjects) {
   return choices;
 }
 
-/** Chapters of one section to show for a status filter ('all' or a status value). */
-export function visibleChapters(section, { filter = 'all', showHidden = false } = {}) {
-  return section.chapters.filter((chapter) => (showHidden || !chapter.hidden) && (filter === 'all' || chapter.status === filter));
+// Letters and digits only, lower-case: "LinkedList", "Linked List" and "linked-list" all match.
+const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Does this chapter match the search box? Every word must appear somewhere in the section name,
+ * group or chapter name, in any order ("sum target" → "Pair with Target Sum"), or the whole search
+ * without spaces does ("linked list" → "LinkedList Cycle"). An empty search matches everything.
+ */
+export function matchesSearch(chapter, section, query) {
+  const words = query.trim().split(/\s+/).map(squash).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = squash(`${section.subject} ${chapter.group ?? ''} ${chapter.name}`);
+  return words.every((word) => haystack.includes(word)) || haystack.includes(words.join(''));
+}
+
+/**
+ * Chapters of one section to show for a status filter ('all' or a status value) and a search.
+ * While searching, hidden chapters are found too (shown crossed out, so they can be shown again).
+ */
+export function visibleChapters(section, { filter = 'all', showHidden = false, query = '' } = {}) {
+  const searching = query.trim() !== '';
+  return section.chapters.filter(
+    (chapter) =>
+      (showHidden || searching || !chapter.hidden) &&
+      (filter === 'all' || chapter.status === filter) &&
+      matchesSearch(chapter, section, query),
+  );
 }
 
 /** Chemistry's chapters come in groups (Physical / Inorganic / Organic): [{ group, chapters }]. */
@@ -96,4 +137,4 @@ export function groupChapters(chapters) {
 }
 
 /** Quick-pick exam names in the exam forms: each switches on a built-in syllabus. */
-export const EXAM_QUICK_PICKS = ['JEE Main', 'JEE Advanced', 'NEET UG'];
+export const EXAM_QUICK_PICKS = ['JEE Main', 'JEE Advanced', 'NEET UG', 'DSA Interview'];

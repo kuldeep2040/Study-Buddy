@@ -1,8 +1,8 @@
 // One subject of the syllabus: a header you tap to open/close ("Physics · 5 of 20 done" + bar),
 // then its chapters (Chemistry in Physical / Inorganic / Organic groups), "Show hidden (N)" and
-// "+ Add a chapter to Physics". With a status filter on, it's always open and shows only matches.
+// "+ Add a chapter to Physics". With a status filter or a search on, it's always open and shows only matches.
 import { useId, useState } from 'react';
-import { groupChapters, percentDone, visibleChapters } from '../../utils/syllabus.js';
+import { groupChapters, percentDone, unitWords, visibleChapters } from '../../utils/syllabus.js';
 import Icon from '../ui/Icon.jsx';
 import ChapterRow from './ChapterRow.jsx';
 import SyllabusBar from './SyllabusBar.jsx';
@@ -15,15 +15,16 @@ function summaryText(counts) {
   return parts.join(' · ');
 }
 
-export default function SubjectSection({ section, filter = 'all', defaultOpen = false, readOnly = false, actions, onAddChapter }) {
+export default function SubjectSection({ section, filter = 'all', query = '', defaultOpen = false, readOnly = false, actions, onAddChapter }) {
   const [open, setOpen] = useState(defaultOpen);
   const [showHidden, setShowHidden] = useState(false);
   const contentId = useId();
-  const filtering = filter !== 'all';
+  const filtering = filter !== 'all' || query.trim() !== '';
   const isOpen = open || filtering;
   // The supporter (readOnly) always sees hidden chapters, marked hidden (owner, 2026-12-17).
-  const chapters = visibleChapters(section, { filter, showHidden: readOnly || (showHidden && !filtering) });
+  const chapters = visibleChapters(section, { filter, query, showHidden: readOnly || (showHidden && !filtering) });
   const { counts } = section;
+  const words = unitWords(section.unit); // "question" for DSA sections
 
   return (
     <section className="rounded-3xl bg-surface shadow-sm shadow-black/[0.04]" data-testid="subject-section" data-subject={section.subject}>
@@ -56,7 +57,7 @@ export default function SubjectSection({ section, filter = 'all', defaultOpen = 
             {group && <h3 className="mt-2 text-xs font-bold tracking-wide text-faint uppercase">{group}</h3>}
             <ul className="divide-y divide-line/60">
               {inGroup.map((chapter) => (
-                <ChapterRow key={chapter.id} chapter={chapter} readOnly={readOnly} actions={actions} />
+                <ChapterRow key={chapter.id} chapter={chapter} unit={section.unit} readOnly={readOnly} actions={actions} />
               ))}
             </ul>
           </div>
@@ -65,7 +66,7 @@ export default function SubjectSection({ section, filter = 'all', defaultOpen = 
         {!readOnly && !filtering && (
           <div className="mt-2 flex flex-wrap gap-x-4">
             <button type="button" onClick={() => onAddChapter(section.subject)} className="min-h-11 text-sm font-semibold text-accent">
-              + Add a chapter to {section.subject}
+              + Add a {words.one} to {section.subject}
             </button>
             {counts.hidden > 0 && (
               <button type="button" onClick={() => setShowHidden((value) => !value)} className="min-h-11 text-sm font-semibold text-muted" data-testid="toggle-hidden">

@@ -1,4 +1,4 @@
-// The syllabus tracker: built-in JEE/NEET chapters (switched on by the student's exam names) plus
+// The syllabus tracker: built-in JEE/NEET chapters and DSA questions (switched on by the student's exam names) plus
 // the student's own chapters, each with a status. Ownership: every query includes userId; a chapter
 // that isn't this student's (or a built-in one their exams don't switch on) is a 404.
 import { Exam } from '../models/Exam.js';
@@ -12,7 +12,7 @@ const keyOf = (text) => text.trim().toLowerCase();
 const duplicate = (subject, name) =>
   new AppError(409, `"${name}" is already in ${subject}`, [{ field: 'name', message: 'That chapter is already in this subject' }]);
 
-/** The built-in lists this student's exams switch on: ['jee'], ['neet'], both or none. */
+/** The built-in lists this student's exams switch on: any of ['jee', 'neet', 'dsa'], or none. */
 async function activeSyllabusKeys(userId) {
   const exams = await Exam.find({ userId }, { name: 1 }).lean();
   return detectSyllabuses(exams.map((exam) => exam.name));
@@ -63,15 +63,16 @@ export async function getSyllabus(userId) {
   const builtinRows = new Map(rows.filter((r) => r.kind === 'builtin').map((r) => [r.builtinId, r]));
 
   const sections = new Map(); // subjectKey → section
-  for (const { subject, chapters } of builtinSectionsFor(keys)) {
+  for (const { subject, unit, chapters } of builtinSectionsFor(keys)) {
     sections.set(keyOf(subject), {
       subject,
       builtIn: true,
+      unit,
       chapters: chapters.map((chapter) => builtinView(chapter, builtinRows.get(chapter.id))),
     });
   }
   for (const row of rows.filter((r) => r.kind === 'custom')) {
-    if (!sections.has(row.subjectKey)) sections.set(row.subjectKey, { subject: row.subject, builtIn: false, chapters: [] });
+    if (!sections.has(row.subjectKey)) sections.set(row.subjectKey, { subject: row.subject, builtIn: false, unit: 'chapter', chapters: [] });
     sections.get(row.subjectKey).chapters.push(customView(row));
   }
 

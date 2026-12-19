@@ -2,8 +2,10 @@
 // Physics and Chemistry are the SAME units for both exams, so a student with both exams has one
 // status per chapter. Only the student's changes are stored (models/SyllabusChapter.js); the lists
 // themselves live here, so a fix to a name reaches every student at once.
+// The DSA interview list (one section per pattern) lives in syllabusDsa.js.
 //
 // ⚠️ Chapter ids are stored in the database: NEVER change or reuse an id. Renaming `name` is fine.
+import { DSA_SECTIONS } from './syllabusDsa.js';
 
 const PHYSICS = {
   subject: 'Physics',
@@ -112,10 +114,12 @@ const MATHEMATICS = {
 export const SYLLABUSES = {
   jee: { key: 'jee', label: 'JEE Main', subjects: [PHYSICS, CHEMISTRY, MATHEMATICS] },
   neet: { key: 'neet', label: 'NEET UG', subjects: [PHYSICS, CHEMISTRY, BIOLOGY] },
+  dsa: { key: 'dsa', label: 'DSA Interview', subjects: DSA_SECTIONS },
 };
+const SYLLABUS_ORDER = ['jee', 'neet', 'dsa'];
 
-/** Screen order when a student has both lists. */
-const SUBJECT_ORDER = [PHYSICS, CHEMISTRY, BIOLOGY, MATHEMATICS];
+/** Screen order when a student has several lists. */
+const SUBJECT_ORDER = [PHYSICS, CHEMISTRY, BIOLOGY, MATHEMATICS, ...DSA_SECTIONS];
 
 /** Every built-in chapter by id: { id, subject, group, name, order }. */
 export const BUILTIN_CHAPTERS = new Map();
@@ -131,23 +135,29 @@ for (const section of SUBJECT_ORDER) {
 /**
  * Which built-in lists apply, from the student's exam names (past exams count too: a finished
  * JEE Main still means the student follows JEE). "JEE Main", "jee-advanced", "JEEMain 2027" → jee;
- * "NEET UG" → neet. The letters must start a word, so "Rajeev's test" doesn't match.
+ * "NEET UG" → neet; "DSA Interview", "Google interview", "dsa prep" → dsa. The letters must start
+ * a word, so "Rajeev's test" doesn't match.
  */
 export function detectSyllabuses(examNames) {
   const found = new Set();
   for (const name of examNames) {
     if (/(^|[^a-z])jee/i.test(name)) found.add('jee');
     if (/(^|[^a-z])neet/i.test(name)) found.add('neet');
+    if (/(^|[^a-z])(dsa|interview)/i.test(name)) found.add('dsa');
   }
-  return ['jee', 'neet'].filter((key) => found.has(key));
+  return SYLLABUS_ORDER.filter((key) => found.has(key));
 }
 
-/** The built-in subjects (in screen order) and chapter ids switched on by these syllabus keys. */
+/**
+ * The built-in subjects (in screen order) and chapters switched on by these syllabus keys.
+ * `unit` is what the app calls one item: 'chapter' (JEE / NEET) or 'question' (DSA).
+ */
 export function builtinSectionsFor(keys) {
   const subjects = new Set(keys.flatMap((key) => SYLLABUSES[key].subjects));
   return SUBJECT_ORDER.filter((section) => subjects.has(section))
     .map((section) => ({
       subject: section.subject,
+      unit: section.unit ?? 'chapter',
       chapters: [...BUILTIN_CHAPTERS.values()].filter((chapter) => chapter.subject === section.subject),
     }));
 }
@@ -164,4 +174,14 @@ export const SUBJECT_ALIASES = {
   chemistry: 'Chemistry',
   biology: 'Biology',
   bio: 'Biology',
+  // DSA patterns (only used when the DSA list is switched on)
+  dp: 'Dynamic Programming',
+  recursion: 'Recursion & Backtracking',
+  backtracking: 'Recursion & Backtracking',
+  tree: 'Trees',
+  graph: 'Graphs',
+  heaps: 'Heap',
+  'hash map': 'Hash Maps',
+  hashmap: 'Hash Maps',
+  kadane: "Kadane's Algorithm",
 };
