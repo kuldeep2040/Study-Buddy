@@ -167,9 +167,13 @@ export default function SettingsPage() {
         <StudyRulesSettings settings={settings.data} onSaved={settings.setData} />
       </CollapsibleCard>
 
-      <CollapsibleCard title="Your subjects" summary={subjects.length ? `${subjects.length} · ${subjects.map((s) => s.name).join(', ')}` : 'Loading…'}>
-        {subjectsState.status === 'ready' && <SubjectEditor subjectsState={subjectsState} bare />}
+      {/* A DSA-only student has no subject editor: their topics are the DSA patterns (owner, 2026-12-20). */}
+      {/* Shown once loaded, so it doesn't flash up for a DSA student and vanish. */}
+      {subjectsState.status === 'ready' && !subjectsState.topicsOnly && (
+      <CollapsibleCard title="Your subjects" summary={`${subjects.length} · ${subjects.map((s) => s.name).join(', ')}`}>
+        <SubjectEditor subjectsState={subjectsState} />
       </CollapsibleCard>
+      )}
 
       <CollapsibleCard title="Appearance" summary={THEME_LABEL[preference]}>
         <AppearanceSettings />

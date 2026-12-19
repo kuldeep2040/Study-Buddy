@@ -1,22 +1,17 @@
 // The syllabus tracker: built-in JEE/NEET chapters and DSA questions (switched on by the student's exam names) plus
 // the student's own chapters, each with a status. Ownership: every query includes userId; a chapter
 // that isn't this student's (or a built-in one their exams don't switch on) is a 404.
-import { Exam } from '../models/Exam.js';
 import { SyllabusChapter, MAX_CUSTOM_CHAPTERS } from '../models/SyllabusChapter.js';
-import { BUILTIN_CHAPTERS, SYLLABUSES, SUBJECT_ALIASES, builtinSectionsFor, detectSyllabuses } from '../content/syllabus.js';
+import { BUILTIN_CHAPTERS, SYLLABUSES } from '../content/syllabus.js';
 import { AppError } from '../utils/AppError.js';
+import { builtinFor, groupFor, loadSubjects } from './subjectList.service.js';
+import { ensureOwnSubject } from './subject.service.js';
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const notFound = () => new AppError(404, 'Chapter not found');
 const keyOf = (text) => text.trim().toLowerCase();
 const duplicate = (subject, name) =>
   new AppError(409, `"${name}" is already in ${subject}`, [{ field: 'name', message: 'That chapter is already in this subject' }]);
-
-/** The built-in lists this student's exams switch on: any of ['jee', 'neet', 'dsa'], or none. */
-async function activeSyllabusKeys(userId) {
-  const exams = await Exam.find({ userId }, { name: 1 }).lean();
-  return detectSyllabuses(exams.map((exam) => exam.name));
-}
 
 function emptyCounts() {
   return { total: 0, notDone: 0, inProgress: 0, done: 0, needsRevision: 0, hidden: 0 };
@@ -51,19 +46,21 @@ function customView(row) {
 }
 
 /**
- * The whole syllabus, grouped by subject: built-in subjects first (in list order), then subjects
- * that only have the student's own chapters (in the order they were first used). A student's own
- * chapter under a built-in subject's name (any capitals) joins that section, after its built-in ones.
+ * The whole syllabus, grouped by subject: built-in subjects first (in list order), then the
+ * student's own subjects (same list as the study picker, so a new subject shows here at once, even
+ * with no chapters yet), then any older section that only has chapters. A student's own chapter
+ * under a built-in subject's name (any capitals) joins that section, after its built-in ones.
  * Linked supporters get exactly this too, hidden chapters included (owner, 2026-12-17); hidden
  * chapters never count in the progress numbers.
  */
 export async function getSyllabus(userId) {
-  const keys = await activeSyllabusKeys(userId);
+  const context = await loadSubjects(userId);
+  const { keys, builtins, own, ownUnit } = context;
   const rows = await SyllabusChapter.find({ userId }).sort({ createdAt: 1 }).lean();
   const builtinRows = new Map(rows.filter((r) => r.kind === 'builtin').map((r) => [r.builtinId, r]));
 
   const sections = new Map(); // subjectKey → section
-  for (const { subject, unit, chapters } of builtinSectionsFor(keys)) {
+  for (const { subject, unit, chapters } of builtins) {
     sections.set(keyOf(subject), {
       subject,
       builtIn: true,
@@ -71,8 +68,11 @@ export async function getSyllabus(userId) {
       chapters: chapters.map((chapter) => builtinView(chapter, builtinRows.get(chapter.id))),
     });
   }
+  for (const subject of own) {
+    if (!sections.has(keyOf(subject.name))) sections.set(keyOf(subject.name), { subject: subject.name, builtIn: false, unit: ownUnit, chapters: [] });
+  }
   for (const row of rows.filter((r) => r.kind === 'custom')) {
-    if (!sections.has(row.subjectKey)) sections.set(row.subjectKey, { subject: row.subject, builtIn: false, unit: 'chapter', chapters: [] });
+    if (!sections.has(row.subjectKey)) sections.set(row.subjectKey, { subject: row.subject, builtIn: false, unit: ownUnit, chapters: [] });
     sections.get(row.subjectKey).chapters.push(customView(row));
   }
 
@@ -83,12 +83,16 @@ export async function getSyllabus(userId) {
       addToCounts(counts, chapter);
       addToCounts(totals, chapter);
     }
-    return { ...section, counts };
+    return { ...section, counts, group: groupFor(context, section).label };
   });
+  // Exam groups (JEE Main, DSA Interview…, then "Your subjects"); inside a group, the student's
+  // own order of subjects (Edit on Home), the same order as the study picker.
+  const rank = (section) => groupFor(context, section).rank;
+  list.sort((a, b) => rank(a) - rank(b) || context.position(a.subject) - context.position(b.subject));
 
   return {
     syllabuses: keys.map((key) => ({ key, label: SYLLABUSES[key].label })),
-    sections: list.filter((section) => section.chapters.length > 0),
+    sections: list,
     totals,
   };
 }
@@ -97,22 +101,21 @@ export async function getSyllabus(userId) {
 async function findActiveBuiltin(userId, chapterId) {
   const chapter = BUILTIN_CHAPTERS.get(chapterId);
   if (!chapter) return null;
-  const subjects = builtinSectionsFor(await activeSyllabusKeys(userId)).map((s) => s.subject);
-  return subjects.includes(chapter.subject) ? chapter : null;
+  const { builtins } = await loadSubjects(userId);
+  return builtins.some((section) => section.subject === chapter.subject) ? chapter : null;
 }
 
 /**
  * Where a new chapter goes: under a built-in subject's own spelling when it means that subject
- * ("maths" → "Mathematics" for a JEE student), else exactly as typed. Also refuses a name that is
- * already a built-in chapter of that subject.
+ * ("maths" → "Mathematics" for a JEE student; refuses a name that is already a built-in chapter
+ * there), else under the student's own subject, which is created first if it's new (so it's in
+ * the study picker too: subjects and syllabus go hand in hand).
  */
 async function placeCustomChapter(userId, subject, name) {
-  const builtinSections = builtinSectionsFor(await activeSyllabusKeys(userId));
-  const alias = SUBJECT_ALIASES[keyOf(subject)];
-  const section = builtinSections.find((s) => keyOf(s.subject) === keyOf(subject) || s.subject === alias);
-  const finalSubject = section ? section.subject : subject.trim();
-  if (section?.chapters.some((chapter) => keyOf(chapter.name) === keyOf(name))) throw duplicate(finalSubject, name.trim());
-  return finalSubject;
+  const section = builtinFor(subject, (await loadSubjects(userId)).builtins);
+  if (!section) return ensureOwnSubject(userId, subject);
+  if (section.chapters.some((chapter) => keyOf(chapter.name) === keyOf(name))) throw duplicate(section.subject, name.trim());
+  return section.subject;
 }
 
 export async function addCustomChapter(userId, { subject, name }) {
@@ -177,8 +180,8 @@ async function updateCustomChapter(userId, chapterId, changes) {
     row.statusChangedAt = new Date();
   }
   if (changes.name !== undefined && keyOf(changes.name) !== row.nameKey) {
-    const builtinSections = builtinSectionsFor(await activeSyllabusKeys(userId));
-    const section = builtinSections.find((s) => keyOf(s.subject) === row.subjectKey);
+    const { builtins } = await loadSubjects(userId);
+    const section = builtins.find((s) => keyOf(s.subject) === row.subjectKey);
     if (section?.chapters.some((chapter) => keyOf(chapter.name) === keyOf(changes.name))) throw duplicate(row.subject, changes.name);
     row.name = changes.name;
     row.nameKey = keyOf(changes.name);

@@ -1,4 +1,5 @@
-// Student onboarding step 2: subjects + daily goal.
+// Student onboarding step 2: subjects + daily goal. A DSA-only student gets no subject editor:
+// their topics are the DSA patterns (owner, 2026-12-20).
 import { useState } from 'react';
 import { updateSettings } from '../../api/settings.js';
 import { getErrorMessage } from '../../api/client.js';
@@ -32,11 +33,16 @@ export default function StudyPlanStep({ settings, onBack, onDone }) {
       <div className="space-y-6">
         <Alert tone="error">{error}</Alert>
         <section>
-          <h2 className="mb-2 font-semibold text-ink">Subjects</h2>
+          <h2 className="mb-2 font-semibold text-ink">{subjectsState.topicsOnly ? 'Topics' : 'Subjects'}</h2>
           {subjectsState.status === 'loading' ? (
             <Spinner className="h-5 w-5 text-accent" />
           ) : subjectsState.status === 'error' ? (
             <p className="text-sm text-danger">{subjectsState.error}</p>
+          ) : subjectsState.topicsOnly ? (
+            <p className="text-sm text-muted" data-testid="dsa-topics-note">
+              Your topics come from the DSA list: {subjectsState.subjects.slice(0, 3).map((s) => s.name).join(', ')}
+              {subjectsState.subjects.length > 3 && ` and ${subjectsState.subjects.length - 3} more`}. You pick one each time you start studying.
+            </p>
           ) : (
             <SubjectChipsEditor subjectsState={subjectsState} />
           )}

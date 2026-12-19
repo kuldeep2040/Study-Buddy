@@ -14,7 +14,8 @@ export function initialFormState({ test = null, tests = [], exams = [], subjects
   const latest = tests.find((other) => other.id !== test?.id) ?? null;
   const source = test ?? null;
   const subjectNames = [...(source?.subjects ?? []).map((item) => item.subject)];
-  for (const subject of subjects) if (!subjectNames.some((name) => name.toLowerCase() === subject.name.toLowerCase())) subjectNames.push(subject.name);
+  // DSA topics (Two Pointers…) aren't mock-test sections: they're never offered as mark rows.
+  for (const subject of subjects.filter((s) => s.unit !== 'question')) if (!subjectNames.some((name) => name.toLowerCase() === subject.name.toLowerCase())) subjectNames.push(subject.name);
 
   const savedSubject = (name, list) => list?.find((item) => item.subject.toLowerCase() === name.toLowerCase());
   const rows = subjectNames.map((name) => {

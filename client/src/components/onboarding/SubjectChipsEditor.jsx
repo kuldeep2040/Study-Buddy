@@ -1,4 +1,5 @@
 // Compact subject editor for onboarding: chips with ×, plus "add". (Renaming lives in Settings.)
+// Subjects from the exam (JEE / NEET) are locked chips with 🔒 instead of ×.
 import { useState } from 'react';
 import { getErrorMessage } from '../../api/client.js';
 import Button from '../ui/Button.jsx';
@@ -27,6 +28,11 @@ export default function SubjectChipsEditor({ subjectsState }) {
         {subjects.map((subject) => (
           <li key={subject.id} className="flex min-h-11 items-center gap-1 rounded-full bg-brand-soft pr-1 pl-4 text-sm font-semibold text-accent ring-1 ring-brand-line">
             {subject.name}
+            {subject.builtIn ? (
+              <span className="flex h-9 w-9 items-center justify-center text-xs" title={`From ${subject.from}`} aria-label={`From ${subject.from}`}>
+                🔒
+              </span>
+            ) : (
             <button
               type="button"
               aria-label={`Remove ${subject.name}`}
@@ -36,6 +42,7 @@ export default function SubjectChipsEditor({ subjectsState }) {
             >
               ×
             </button>
+            )}
           </li>
         ))}
       </ul>

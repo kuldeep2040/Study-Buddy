@@ -9,6 +9,7 @@ import Card from '../ui/Card.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import SyllabusOverview from '../syllabus/SyllabusOverview.jsx';
 import SubjectSection from '../syllabus/SubjectSection.jsx';
+import GroupedSections from '../syllabus/GroupedSections.jsx';
 
 export default function StudentSyllabus({ studentId, studentName }) {
   const fetchSyllabus = useCallback((options) => getStudentSyllabus(studentId, options), [studentId]);
@@ -28,10 +29,13 @@ export default function StudentSyllabus({ studentId, studentName }) {
       ) : (
         <>
           {syllabus.syllabuses.length > 0 && <p className="px-1 text-sm text-muted">{syllabusLabel(syllabus)} {overallUnitWords(syllabus.sections).many}</p>}
-          <SyllabusOverview totals={syllabus.totals} title={`${studentName}'s progress`} items={overallUnitWords(syllabus.sections).many} />
-          {syllabus.sections.map((section) => (
-            <SubjectSection key={section.subject} section={section} defaultOpen={syllabus.sections.length === 1} readOnly />
-          ))}
+          {(syllabus.totals.total > 0 || syllabus.totals.hidden > 0) && (
+            <SyllabusOverview totals={syllabus.totals} title={`${studentName}'s progress`} items={overallUnitWords(syllabus.sections).many} />
+          )}
+          <GroupedSections
+            sections={syllabus.sections}
+            renderSection={(section) => <SubjectSection section={section} defaultOpen={syllabus.sections.length === 1} readOnly />}
+          />
         </>
       )}
     </section>

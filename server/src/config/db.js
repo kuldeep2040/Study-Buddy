@@ -5,6 +5,9 @@ import '../models/index.js'; // registers all models so syncIndexes() knows ever
 import { SupportLink } from '../models/SupportLink.js';
 import { Settings } from '../models/Settings.js';
 import { Exam } from '../models/Exam.js';
+import { SyllabusChapter } from '../models/SyllabusChapter.js';
+import { builtinSectionsFor } from '../content/syllabus.js';
+import { MAX_OWN_SUBJECTS, builtinFor } from '../services/subjectList.service.js';
 
 export async function connectDB() {
   await mongoose.connect(env.MONGODB_URI, {
@@ -16,6 +19,7 @@ export async function connectDB() {
   await mongoose.syncIndexes();
   await activateLegacyRequests();
   await migrateSingleExam();
+  await addChapterSubjectsToSettings();
 
   console.info(`✅ MongoDB connected (database "${mongoose.connection.name}")`);
 }
@@ -53,6 +57,28 @@ export async function migrateSingleExam() {
     }
   }
   if (moved > 0) console.info(`ℹ️ Moved ${moved} exam(s) into the new exam list`);
+}
+
+/**
+ * Data fix (2026-12-20, subjects and syllabus go hand in hand): a subject that so far only existed
+ * through the student's own syllabus chapters becomes one of their own subjects, so it shows in the
+ * study picker too. Built-in names (Physics, Two Pointers…) are skipped: those come from the exam.
+ * Safe to run on every start: once every such subject is in Settings, it changes nothing.
+ */
+export async function addChapterSubjectsToSettings() {
+  const allBuiltins = builtinSectionsFor(['jee', 'neet', 'dsa']);
+  const rows = await SyllabusChapter.aggregate([
+    { $match: { kind: 'custom' } },
+    { $group: { _id: { userId: '$userId', subjectKey: '$subjectKey' }, subject: { $first: '$subject' } } },
+  ]);
+  for (const row of rows) {
+    if (builtinFor(row.subject, allBuiltins)) continue;
+    const settings = await Settings.findOne({ userId: row._id.userId });
+    if (!settings || settings.subjects.length >= MAX_OWN_SUBJECTS) continue;
+    if (settings.subjects.some((s) => s.name.trim().toLowerCase() === row._id.subjectKey)) continue;
+    settings.subjects.push({ name: row.subject });
+    await settings.save();
+  }
 }
 
 export async function disconnectDB() {

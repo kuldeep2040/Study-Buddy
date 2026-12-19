@@ -17,6 +17,7 @@ import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import StudyPanel from '../components/study/StudyPanel.jsx';
 import SubjectEditor from '../components/study/SubjectEditor.jsx';
+import Modal from '../components/ui/Modal.jsx';
 import TodayCard from '../components/study/TodayCard.jsx';
 import TransparencyNote from '../components/TransparencyNote.jsx';
 import ExamCountdown from '../components/home/ExamCountdown.jsx';
@@ -105,10 +106,23 @@ export default function HomePage() {
         </Card>
       ) : (
         <>
-          <StudyPanel study={study} subjects={subjectsState.subjects} settings={settings.data} locked={locked} onEditSubjects={() => setEditingSubjects(true)} />
-          {editingSubjects && !study.activeSession && (
-            <SubjectEditor subjectsState={subjectsState} onClose={() => setEditingSubjects(false)} />
-          )}
+          <StudyPanel
+            study={study}
+            subjects={subjectsState.subjects}
+            topicsOnly={subjectsState.topicsOnly}
+            settings={settings.data}
+            locked={locked}
+            onEditSubjects={() => setEditingSubjects(true)}
+          />
+          {/* "Edit" on the subject chips: a popup (owner, 2026-12-20), so Home doesn't grow. */}
+          <Modal
+            open={editingSubjects && !study.activeSession}
+            title={subjectsState.topicsOnly ? 'Your topics' : 'Your subjects'}
+            onClose={() => setEditingSubjects(false)}
+            testId="subjects-popup"
+          >
+            <SubjectEditor subjectsState={subjectsState} />
+          </Modal>
           <GoalCard totalMinutes={today.totalMinutes} goalMinutes={settings.data.dailyGoalMinutes} />
 
           <TodayCard sessions={study.todaySessions} now={today.now} />

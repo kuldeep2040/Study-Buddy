@@ -28,6 +28,9 @@ const settingsSchema = new mongoose.Schema(
       // A function, so every new student gets their OWN fresh copy of the defaults
       default: () => DEFAULT_SUBJECTS.map((name) => ({ name })),
     },
+    // The student's own order of ALL their subjects (built-in ones too), as lower-case names: the
+    // study picker and the syllabus follow it. Names not in it keep the default order, after it.
+    subjectOrder: { type: [String], default: [] },
     // LEGACY (before 2026-12-14 there was one exam, stored here). Exams now live in the `exams`
     // collection; config/db.js copied each student's exam there once and set examsMigratedAt.
     // Not written anymore, kept so the copy can't be lost (and an older deploy would still work).

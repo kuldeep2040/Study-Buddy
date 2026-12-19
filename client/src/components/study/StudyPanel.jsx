@@ -15,6 +15,7 @@ import SubjectPicker from './SubjectPicker.jsx';
 import RunningSession from './RunningSession.jsx';
 import SessionSummaryCard from './SessionSummaryCard.jsx';
 import { askNotificationPermission, unlockSound } from '../../utils/alerts.js';
+import Icon from '../ui/Icon.jsx';
 
 const LAST_SUBJECT_KEY = 'studybuddy:lastSubject';
 const LAST_MODE_KEY = 'studybuddy:lastMode';
@@ -40,7 +41,7 @@ function save(key, value) {
 }
 
 /** `settings` = the student's settings (Pomodoro lengths + sound), or null while loading. */
-export default function StudyPanel({ study, subjects, settings, locked, onEditSubjects }) {
+export default function StudyPanel({ study, subjects, topicsOnly = false, settings, locked, onEditSubjects }) {
   const [chosen, setChosen] = useState(() => readSaved(LAST_SUBJECT_KEY));
   const [mode, setMode] = useState(() => (readSaved(LAST_MODE_KEY) === 'pomodoro' ? 'pomodoro' : 'normal'));
   const pomodoro = settings?.pomodoro;
@@ -115,7 +116,28 @@ export default function StudyPanel({ study, subjects, settings, locked, onEditSu
   } else {
     body = (
       <div className="space-y-4">
-        <SubjectPicker subjects={subjects} value={selectedSubject} onChange={setChosen} onEdit={onEditSubjects} disabled={study.busy} />
+        {/* "✏️ Edit", pinned at the right end of the chip row, opens a popup to reorder / change the list. */}
+        <SubjectPicker
+          subjects={subjects}
+          value={selectedSubject}
+          onChange={setChosen}
+          label={topicsOnly ? 'Topic' : 'Subject'}
+          disabled={study.busy}
+          end={
+            onEditSubjects && (
+              <button
+                type="button"
+                onClick={onEditSubjects}
+                disabled={study.busy}
+                data-testid="edit-subjects"
+                aria-label={topicsOnly ? 'Edit topics' : 'Edit subjects'}
+                className="flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-sm font-semibold whitespace-nowrap text-accent ring-1 ring-line ring-inset hover:bg-surface-2 disabled:opacity-60"
+              >
+                <Icon name="settings" className="h-4 w-4" /> Edit
+              </button>
+            )
+          }
+        />
 
         {/* The big round button, with a soft halo around it like the design. */}
         <div className="flex justify-center">

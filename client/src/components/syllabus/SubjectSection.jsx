@@ -7,7 +7,8 @@ import Icon from '../ui/Icon.jsx';
 import ChapterRow from './ChapterRow.jsx';
 import SyllabusBar from './SyllabusBar.jsx';
 
-function summaryText(counts) {
+function summaryText(counts, words) {
+  if (counts.total === 0 && counts.hidden === 0) return `No ${words.many} yet`; // a new subject: empty section
   const parts = [`${counts.done} of ${counts.total} done`];
   if (counts.inProgress) parts.push(`${counts.inProgress} in progress`);
   if (counts.needsRevision) parts.push(`${counts.needsRevision} to revise`);
@@ -42,7 +43,7 @@ export default function SubjectSection({ section, filter = 'all', query = '', de
             <span className="text-sm font-semibold text-muted">{percentDone(counts)}%</span>
           </span>
           <SyllabusBar counts={counts} />
-          <span className="block text-sm text-muted">{summaryText(counts)}</span>
+          <span className="block text-sm text-muted">{summaryText(counts, words)}</span>
         </span>
         {!filtering && (
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted">

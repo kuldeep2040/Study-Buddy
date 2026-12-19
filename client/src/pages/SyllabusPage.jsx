@@ -15,8 +15,10 @@ import Icon from '../components/ui/Icon.jsx';
 import ChipPicker from '../components/tests/ChipPicker.jsx';
 import SyllabusOverview from '../components/syllabus/SyllabusOverview.jsx';
 import SubjectSection from '../components/syllabus/SubjectSection.jsx';
+import GroupedSections from '../components/syllabus/GroupedSections.jsx';
 import AddChapterPopup from '../components/syllabus/AddChapterPopup.jsx';
 import SyllabusSearch from '../components/syllabus/SyllabusSearch.jsx';
+import SyllabusHint from '../components/syllabus/SyllabusHint.jsx';
 
 const COUNT_FIELD = { 'not-done': 'notDone', 'in-progress': 'inProgress', done: 'done', 'needs-revision': 'needsRevision' };
 
@@ -101,7 +103,11 @@ export default function SyllabusPage() {
         </Card>
       ) : (
         <>
-          <SyllabusOverview totals={syllabus.totals} items={words.many} />
+          {syllabus.totals.total > 0 || syllabus.totals.hidden > 0 ? (
+            <SyllabusOverview totals={syllabus.totals} items={words.many} />
+          ) : (
+            syllabus.syllabuses.length === 0 && <SyllabusHint />
+          )}
           <Alert tone="error">{syllabusState.tapError}</Alert>
           <SyllabusSearch value={query} onChange={setQuery} placeholder={`Search ${words.many}`} />
           <ChipPicker label={`Show ${words.many}`} options={filterOptions} value={filter} onChange={setFilter} />
@@ -119,17 +125,19 @@ export default function SyllabusPage() {
               )}
             </Card>
           ) : (
-            sections.map((section) => (
-              <SubjectSection
-                key={section.subject}
-                section={section}
-                filter={filter}
-                query={query}
-                defaultOpen={syllabus.sections.length === 1}
-                actions={actions}
-                onAddChapter={(subject) => setAdding({ subject })}
-              />
-            ))
+            <GroupedSections
+              sections={sections}
+              renderSection={(section) => (
+                <SubjectSection
+                  section={section}
+                  filter={filter}
+                  query={query}
+                  defaultOpen={syllabus.sections.length === 1}
+                  actions={actions}
+                  onAddChapter={(subject) => setAdding({ subject })}
+                />
+              )}
+            />
           )}
         </>
       )}
