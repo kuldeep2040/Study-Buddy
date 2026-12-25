@@ -29,7 +29,7 @@ export default function ChipPicker({ label, options, value, onChange, disabled =
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition disabled:opacity-60 ${
-              selected ? 'bg-brand text-white shadow-sm' : 'bg-surface text-ink ring-1 ring-line hover:bg-surface-2'
+              selected ? 'bg-brand text-white shadow-sm' : 'bg-surface text-ink ring-1 ring-line ring-inset hover:bg-surface-2'
             }`}
           >
             {option.label}

@@ -1,9 +1,15 @@
-// "Revise today": late revisions first, then today's; ticked ones stay (struck through) so a
-// mistaken tap can be undone today. Empty → a calm "nothing due" with what's coming this week.
+// "Revise today": sorted by subject, then topic name (owner, 2026-12-25; late ones carry a badge).
+// Ticked ones stay at the end (struck through) so a mistaken tap can be undone today. Empty → a calm "nothing due" with what's coming this week.
 // readOnly + title are for the supporter's view of a student.
 import Card from '../ui/Card.jsx';
 import Alert from '../ui/Alert.jsx';
 import RevisionRow from './RevisionRow.jsx';
+
+/** By subject, then topic name ("Array 2" before "Array 10"). A copy: the loaded data isn't changed. */
+function bySubjectAndName(revisions) {
+  const compare = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+  return [...revisions].sort((a, b) => compare(a.subject, b.subject) || compare(a.name, b.name));
+}
 
 function emptyText(today, readOnly) {
   const coming = today.upcomingThisWeek;
@@ -26,10 +32,10 @@ export default function RevisionTodayCard({ today, readOnly = false, busyId = nu
       {nothingDue && <p className="mt-2 text-sm text-muted">{emptyText(today, readOnly)}</p>}
       {(today.due.length > 0 || today.doneToday.length > 0) && (
         <ul className="mt-1 divide-y divide-line">
-          {today.due.map((revision) => (
+          {bySubjectAndName(today.due).map((revision) => (
             <RevisionRow key={revision.id} revision={revision} readOnly={readOnly} busy={busyId === revision.id} onToggle={() => onDone?.(revision.id)} />
           ))}
-          {today.doneToday.map((revision) => (
+          {bySubjectAndName(today.doneToday).map((revision) => (
             <RevisionRow key={revision.id} revision={revision} done readOnly={readOnly} busy={busyId === revision.id} onToggle={() => onUndo?.(revision.id)} />
           ))}
         </ul>

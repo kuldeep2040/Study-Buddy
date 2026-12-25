@@ -36,7 +36,7 @@ export default function SubjectPicker({ subjects, value, onChange, end, label = 
               disabled={disabled}
               onClick={() => onChange(subject.name)}
               className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition disabled:opacity-60 ${
-                selected ? 'bg-brand text-white shadow-sm' : 'bg-surface text-ink ring-1 ring-line hover:bg-surface-2'
+                selected ? 'bg-brand text-white shadow-sm' : 'bg-surface text-ink ring-1 ring-line ring-inset hover:bg-surface-2'
               }`}
             >
               {!selected && (

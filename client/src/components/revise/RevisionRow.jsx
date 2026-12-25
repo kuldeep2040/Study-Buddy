@@ -18,7 +18,7 @@ function TickBox({ done, busy }) {
 export default function RevisionRow({ revision, done = false, busy = false, readOnly = false, onToggle }) {
   const label = `${revision.name} (${revision.subject}), revision ${revision.step} of ${revision.totalSteps}`;
   return (
-    <li className="flex items-center gap-2 py-2" data-testid="revision-row">
+    <li className="flex items-start gap-2 py-3" data-testid="revision-row">
       {readOnly ? (
         <span className="flex h-11 w-11 shrink-0 items-center justify-center">
           <TickBox done={done} />
@@ -36,8 +36,8 @@ export default function RevisionRow({ revision, done = false, busy = false, read
           <TickBox done={done} busy={busy} />
         </button>
       )}
-      <div className="min-w-0 flex-1">
-        <p className={`truncate font-medium ${done ? 'text-muted line-through' : 'text-ink'}`}>{revision.name}</p>
+      <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+        <p className={`font-medium break-words ${done ? 'text-muted line-through' : 'text-ink'}`}>{revision.name}</p>
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted">
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: subjectColor(revision.subject) }} aria-hidden="true" />
           <span>{revision.subject}</span>

@@ -5,18 +5,19 @@ import { useCallback, useState } from 'react';
 import * as revisionsApi from '../api/revisions.js';
 import { getErrorMessage } from '../api/client.js';
 import { usePolledData } from './usePolledData.js';
+import { useTopicList } from './useTopicList.js';
 import { todayIst } from '../utils/format.js';
 
 export function useRevisionPlanner() {
   // Keys carry the date: what's due / how late changes at midnight. Same key as Home's RevisionDueCard.
   const istDay = todayIst();
   const today = usePolledData(revisionsApi.getRevisionsToday, { intervalMs: 300000, cacheKey: `revisions:today:${istDay}` });
-  const topics = usePolledData(revisionsApi.listTopics, { intervalMs: 300000, cacheKey: `topics:${istDay}` });
+  const topics = useTopicList();
   const [busyId, setBusyId] = useState(null); // the revision being ticked / un-ticked
   const [error, setError] = useState('');
 
   const { setData: setToday, refresh: refreshToday } = today;
-  const { refresh: refreshTopics } = topics;
+  const { refresh: refreshTopics, addTopic: addToList, deleteTopic: deleteFromList } = topics;
 
   const tick = useCallback(
     async (apiCall, revisionId) => {
@@ -44,14 +45,14 @@ export function useRevisionPlanner() {
   }, [refreshTopics, refreshToday]);
   const addTopic = useCallback(
     async (body) => {
-      const topic = await revisionsApi.addTopic(body);
-      afterChange();
+      const topic = await addToList(body);
+      refreshToday();
       return topic;
     },
-    [afterChange],
+    [addToList, refreshToday],
   );
   const renameTopic = useCallback(async (id, name) => { await revisionsApi.renameTopic(id, name); afterChange(); }, [afterChange]);
-  const deleteTopic = useCallback(async (id) => { await revisionsApi.deleteTopic(id); afterChange(); }, [afterChange]);
+  const deleteTopic = useCallback(async (id) => { await deleteFromList(id); refreshToday(); }, [deleteFromList, refreshToday]);
 
   return { today, topics, busyId, error, markDone, undo, addTopic, renameTopic, deleteTopic };
 }

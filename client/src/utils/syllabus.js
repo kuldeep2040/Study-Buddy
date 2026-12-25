@@ -73,17 +73,27 @@ export function syllabusLabel(syllabus) {
   return syllabus.syllabuses.map((s) => s.label).join(' · ');
 }
 
-/**
- * Subjects to offer in "Add a chapter": the syllabus sections first, then the student's own
- * subjects (Settings) that aren't already there (any capitals). "Maths" isn't offered next to a
- * built-in "Mathematics" (the server would file it under Mathematics anyway).
- */
 const SAME_SUBJECT = { maths: 'mathematics', math: 'mathematics', bio: 'biology' };
 const subjectKey = (name) => {
   const key = name.trim().toLowerCase();
   return SAME_SUBJECT[key] ?? key;
 };
 
+/** The section of this subject: the same name (any capitals), else the same meaning ("Maths" → Mathematics). */
+export function sectionOf(syllabus, subject) {
+  const exact = subject.trim().toLowerCase();
+  return (
+    syllabus.sections.find((s) => s.subject.toLowerCase() === exact) ??
+    syllabus.sections.find((s) => subjectKey(s.subject) === subjectKey(subject)) ??
+    null
+  );
+}
+
+/**
+ * Subjects to offer in "Add a chapter": the syllabus sections first, then the student's own
+ * subjects (Settings) that aren't already there (any capitals). "Maths" isn't offered next to a
+ * built-in "Mathematics" (the server would file it under Mathematics anyway).
+ */
 export function subjectChoices(syllabus, settingsSubjects) {
   const seen = new Set();
   const choices = [];

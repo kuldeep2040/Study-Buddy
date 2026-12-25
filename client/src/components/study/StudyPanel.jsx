@@ -3,7 +3,7 @@
 //   locked  → he turned on "require a supporter" and none is linked yet (no Start button)
 //   idle    → subject chips + big round "Start Studying" button + Normal/Pomodoro switch
 //             (the chosen mode is remembered on this device)
-// After Stop, a summary card shows the session, today's total and % of the daily goal.
+// After Stop, a popup (SessionSummaryDialog) shows the session, today's total and % of the daily goal.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getErrorMessage } from '../../api/client.js';
@@ -13,7 +13,7 @@ import Spinner from '../ui/Spinner.jsx';
 import SegmentedControl from '../ui/SegmentedControl.jsx';
 import SubjectPicker from './SubjectPicker.jsx';
 import RunningSession from './RunningSession.jsx';
-import SessionSummaryCard from './SessionSummaryCard.jsx';
+import SessionSummaryDialog from './SessionSummaryDialog.jsx';
 import { askNotificationPermission, unlockSound } from '../../utils/alerts.js';
 import Icon from '../ui/Icon.jsx';
 
@@ -40,20 +40,23 @@ function save(key, value) {
   }
 }
 
-/** `settings` = the student's settings (Pomodoro lengths + sound), or null while loading. */
-export default function StudyPanel({ study, subjects, topicsOnly = false, settings, locked, onEditSubjects }) {
+/**
+ * `settings` = the student's settings (Pomodoro lengths + sound), or null while loading.
+ * `summary` = the result of the last Stop (null = popup closed); kept by HomePage, so the 11 PM day
+ * summary can wait until this popup is closed.
+ */
+export default function StudyPanel({ study, subjects, topicsOnly = false, settings, locked, onEditSubjects, summary, onSummary }) {
   const [chosen, setChosen] = useState(() => readSaved(LAST_SUBJECT_KEY));
   const [mode, setMode] = useState(() => (readSaved(LAST_MODE_KEY) === 'pomodoro' ? 'pomodoro' : 'normal'));
   const pomodoro = settings?.pomodoro;
   const [error, setError] = useState('');
-  const [summary, setSummary] = useState(null); // result of the last Stop
 
   // If the remembered subject was renamed/deleted, fall back to the first subject.
   const selectedSubject = subjects.some((s) => s.name === chosen) ? chosen : (subjects[0]?.name ?? '');
 
   async function handleStart() {
     setError('');
-    setSummary(null);
+    onSummary(null);
     // Taps are the only moment browsers allow us to enable sound / ask about notifications.
     unlockSound();
     if (mode === 'pomodoro') askNotificationPermission();
@@ -79,7 +82,7 @@ export default function StudyPanel({ study, subjects, topicsOnly = false, settin
   async function handleStop() {
     setError('');
     try {
-      setSummary(await study.stop()); // { session, todayTotalMinutes, dailyGoalMinutes }
+      onSummary(await study.stop()); // { session, todayTotalMinutes, dailyGoalMinutes }
     } catch (err) {
       setError(getErrorMessage(err));
     }
@@ -181,10 +184,10 @@ export default function StudyPanel({ study, subjects, topicsOnly = false, settin
 
   return (
     <div className="space-y-4">
-      {summary && !study.activeSession && <SessionSummaryCard summary={summary} onClose={() => setSummary(null)} />}
+      {summary && !study.activeSession && <SessionSummaryDialog summary={summary} onClose={() => onSummary(null)} />}
       {/* Auto-stopped while the app was closed or in the background: say why the timer is gone. */}
       {!summary && study.endedElsewhere && !study.activeSession && (
-        <SessionSummaryCard summary={study.endedElsewhere} onClose={study.clearEndedElsewhere} />
+        <SessionSummaryDialog summary={study.endedElsewhere} onClose={study.clearEndedElsewhere} />
       )}
       <Alert tone="error">{error}</Alert>
       {body}

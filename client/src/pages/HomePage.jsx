@@ -45,6 +45,7 @@ export default function HomePage() {
   // the running session pushes today's total over the bar.
   const streakData = usePolledData(getStreak, { intervalMs: 120000, cacheKey: `streak:${istDay}` });
   const [editingSubjects, setEditingSubjects] = useState(false);
+  const [summary, setSummary] = useState(null); // the "Nice work!" popup after Stop
   const today = useTodayTotal(study.todaySessions, study.clockOffsetMs);
   // Only once today's sessions are loaded: before that today's total is 0, which would briefly say
   // "2h more today" even after studying.
@@ -113,6 +114,8 @@ export default function HomePage() {
             settings={settings.data}
             locked={locked}
             onEditSubjects={() => setEditingSubjects(true)}
+            summary={summary}
+            onSummary={setSummary}
           />
           {/* "Edit" on the subject chips: a popup (owner, 2026-12-20), so Home doesn't grow. */}
           <Modal
@@ -131,11 +134,12 @@ export default function HomePage() {
 
       <TransparencyNote supporters={supporters} />
 
-      {/* 11 PM day summary (private to the student). Decides by itself when to open. */}
+      {/* 11 PM day summary (private to the student). Decides by itself when to open, but waits for the
+          session popup to be closed (never two popups at once). */}
       {settings.data && (
         <DaySummaryDialog
           enabled={settings.data.nightSummaryEnabled}
-          ready={study.status === 'ready' && Boolean(streak)}
+          ready={study.status === 'ready' && Boolean(streak) && !summary && !study.endedElsewhere}
           running={Boolean(study.activeSession)}
           todayMinutes={today.totalMinutes}
           goalMinutes={settings.data.dailyGoalMinutes}

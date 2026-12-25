@@ -1,11 +1,14 @@
-// On the summary card after a session: "What did you cover?" (optional). Each topic added here gets
-// revisions 1, 3, 7 and 21 days after this session's day. Several topics can be added one by one.
+// In the popup after a session: "What did you cover?" (optional). One tap on a chapter / question
+// of the subject's syllabus, or type anything else. Each topic added here gets revisions 1, 3, 7 and
+// 21 days after this session's day. Several topics can be added one by one.
 import { useState } from 'react';
-import { addTopic } from '../../api/revisions.js';
 import { getErrorMessage } from '../../api/client.js';
 import { friendlyDay } from '../../utils/format.js';
+import { useTopicList } from '../../hooks/useTopicList.js';
+import SyllabusPicks from '../revise/SyllabusPicks.jsx';
 
 export default function CoverTopicForm({ session }) {
+  const { data, addTopic, deleteTopic } = useTopicList();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -28,11 +31,19 @@ export default function CoverTopicForm({ session }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 border-t border-success-line pt-3" data-testid="cover-topic">
+    <form onSubmit={submit} className="mt-3 border-t border-line pt-3" data-testid="cover-topic">
       <label htmlFor="cover-topic-input" className="text-sm font-semibold text-ink">
         What did you cover?
       </label>
       <p className="text-xs text-muted">Optional. We&apos;ll plan revisions for it.</p>
+      <div className="mt-1.5 empty:hidden">
+        <SyllabusPicks
+          subject={session.subject}
+          topics={data?.topics ?? null}
+          onAdd={(pick) => addTopic({ ...pick, sessionId: session.id })}
+          onRemove={deleteTopic}
+        />
+      </div>
       <div className="mt-1.5 flex gap-2">
         <input
           id="cover-topic-input"

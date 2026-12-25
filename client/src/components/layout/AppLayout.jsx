@@ -11,8 +11,8 @@ const TABS_BY_ROLE = {
     { to: '/', label: 'Home', icon: 'home', end: true },
     { to: '/stats', label: 'Stats', icon: 'stats' },
     { to: '/syllabus', label: 'Syllabus', icon: 'syllabus' },
-    { to: '/tests', label: 'Tests', icon: 'tests' },
     { to: '/revise', label: 'Revise', icon: 'revise' },
+    { to: '/tests', label: 'Tests', icon: 'tests' }
     // Settings is in the profile menu (avatar) for students (owner, 2026-12-17).
   ],
   supporter: [

@@ -28,7 +28,8 @@ export default function Modal({ open, title, onClose, children, testId }) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
+    // m-0: a parent's space-y-* would give it a margin, leaving a gap at the bottom of the screen
+    <div className="fixed inset-0 z-50 m-0 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

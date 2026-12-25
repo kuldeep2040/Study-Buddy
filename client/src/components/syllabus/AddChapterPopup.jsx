@@ -1,8 +1,7 @@
-// "Add a chapter / question": the round + in the bottom-right corner (just above the tab bar,
-// lined up with the page column) and the popup with the form it opens.
+// "Add a chapter / question": the round + button and the popup with the form it opens.
 // `adding` = null (closed) or { subject } (open, with that subject picked if given).
 import { unitWords } from '../../utils/syllabus.js';
-import Icon from '../ui/Icon.jsx';
+import FloatingAddButton from '../ui/FloatingAddButton.jsx';
 import Modal from '../ui/Modal.jsx';
 import AddChapterForm from './AddChapterForm.jsx';
 
@@ -16,21 +15,7 @@ export default function AddChapterPopup({ adding, onOpen, onClose, words, unitOf
         )}
       </Modal>
 
-      {!adding && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30">
-          <div className="mx-auto flex max-w-xl justify-end px-4">
-            <button
-              type="button"
-              onClick={onOpen}
-              aria-label={`Add a ${words.one}`}
-              data-testid="add-chapter-fab"
-              className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-black/20 transition hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              <Icon name="plus" className="h-7 w-7" />
-            </button>
-          </div>
-        </div>
-      )}
+      {!adding && <FloatingAddButton label={`Add a ${words.one}`} onClick={onOpen} testId="add-chapter-fab" />}
     </>
   );
 }

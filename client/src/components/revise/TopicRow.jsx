@@ -1,4 +1,4 @@
-// One topic in "Your topics": name, ●●○○ progress and what's next. Tap to see its whole schedule
+// One topic in "Your topics": its full name, and under it what's next + ●●○○ progress. Tap to see its whole schedule
 // (and, for the student, Rename / Delete).
 import { useState } from 'react';
 import { getErrorMessage } from '../../api/client.js';
@@ -50,9 +50,9 @@ export default function TopicRow({ topic, readOnly = false, onRename, onDelete }
 
   return (
     <li className="py-1" data-testid="topic-row">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-11 w-full items-center gap-3 rounded-xl text-left">
-        <span className="min-w-0 flex-1 truncate font-medium text-ink">{topic.name}</span>
-        <span className="flex shrink-0 items-center gap-2 text-sm text-muted">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="block min-h-11 w-full rounded-xl py-2 text-left">
+        <span className="block font-medium break-words text-ink">{topic.name}</span>
+        <span className="mt-1 flex items-center justify-between gap-2 text-sm text-muted">
           <NextText topic={topic} />
           <ProgressDots done={topic.stepsDone} total={topic.totalSteps} />
         </span>

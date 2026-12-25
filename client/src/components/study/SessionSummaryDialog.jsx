@@ -1,6 +1,8 @@
-// Shown after Stop (or when the app finds a session was auto-stopped while it was closed):
-// what he just did + where he stands for the day.
+// The popup after Stop (or when the app finds a session was auto-stopped while it was closed): what
+// the student just did, where they stand for the day, and "What did you cover?" for the revision planner.
 import { AUTO_STOP_HOURS, formatDuration, todayIst } from '../../utils/format.js';
+import Button from '../ui/Button.jsx';
+import Modal from '../ui/Modal.jsx';
 import CoverTopicForm from './CoverTopicForm.jsx';
 
 /** The headline, by how the session ended. */
@@ -13,7 +15,7 @@ function headline(session, percent) {
   return percent >= 100 ? '🏆 Daily goal reached!' : '🎉 Nice work!';
 }
 
-export default function SessionSummaryCard({ summary, onClose }) {
+export default function SessionSummaryDialog({ summary, onClose }) {
   const { session, todayTotalMinutes, dailyGoalMinutes } = summary;
   const percent = dailyGoalMinutes ? Math.round((todayTotalMinutes / dailyGoalMinutes) * 100) : 0;
   const longPause = session.status === 'auto-stopped' && session.autoStopReason === 'long-pause';
@@ -22,18 +24,9 @@ export default function SessionSummaryCard({ summary, onClose }) {
   const dayWord = dayLabel === 'Today' ? "today's" : "yesterday's";
 
   return (
-    <div className="rounded-3xl bg-success-soft p-4 ring-1 ring-success-line" role="status" data-testid="session-summary">
-      <div className="flex items-start justify-between gap-2">
-        <p className="font-bold text-ink">
-          {headline(session, percent)}
-        </p>
-        <button type="button" onClick={onClose} aria-label="Close summary" className="-mt-2 -mr-2 min-h-11 min-w-11 rounded-xl text-muted hover:bg-surface/60">
-          ✕
-        </button>
-      </div>
-
+    <Modal open title={headline(session, percent)} onClose={onClose} testId="session-summary">
       {longPause && (
-        <p className="mt-1 text-sm text-ink-soft">
+        <p className="text-sm text-ink-soft">
           It stopped when the pause began, so only your study time counts. Tap Start when you&apos;re back.
         </p>
       )}
@@ -53,7 +46,7 @@ export default function SessionSummaryCard({ summary, onClose }) {
         </div>
       </dl>
 
-      <div className="mt-3 h-2 rounded-full bg-success-line" role="progressbar" aria-valuenow={Math.min(percent, 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Daily goal progress">
+      <div className="mt-3 h-2 rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.min(percent, 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Daily goal progress">
         <div className="h-2 rounded-full bg-success" style={{ width: `${Math.min(percent, 100)}%` }} />
       </div>
       <p className="mt-2 text-sm text-success">
@@ -62,6 +55,9 @@ export default function SessionSummaryCard({ summary, onClose }) {
           : `${formatDuration(dailyGoalMinutes - todayTotalMinutes)} to go to reach ${dayWord} ${formatDuration(dailyGoalMinutes)} goal.`}
       </p>
       {session.durationMinutes >= 1 && <CoverTopicForm session={session} />}
-    </div>
+      <Button className="mt-4 w-full" onClick={onClose}>
+        Done
+      </Button>
+    </Modal>
   );
 }
