@@ -1,4 +1,4 @@
-// For /login and /signup: if you're logged in, you don't belong here → go to the right page.
+// For /login, /signup and /forgot-password: if you're logged in, you don't belong here → go to the right page.
 // This is ALSO what moves you onward right after a successful login/signup: the moment the user
 // is set, this component re-renders and redirects. (One place decides — no competing redirects.)
 //   - If ProtectedRoute sent you here from a page (e.g. /settings), go back there.

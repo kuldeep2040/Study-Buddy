@@ -3,8 +3,23 @@ import { Router } from 'express';
 import * as authController from '../controllers/auth.controller.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { signupSchema, loginSchema, changePasswordSchema } from '../validators/auth.schemas.js';
-import { loginPerAccountLimit, loginPerIpLimit, signupLimit, changePasswordLimit } from '../middleware/rateLimits.js';
+import {
+  signupSchema,
+  loginSchema,
+  changePasswordSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from '../validators/auth.schemas.js';
+import {
+  loginPerAccountLimit,
+  loginPerIpLimit,
+  signupLimit,
+  changePasswordLimit,
+  forgotPasswordPerAccountLimit,
+  forgotPasswordPerIpLimit,
+  resetPasswordPerAccountLimit,
+  resetPasswordPerIpLimit,
+} from '../middleware/rateLimits.js';
 
 export const authRouter = Router();
 
@@ -19,6 +34,21 @@ authRouter.post(
   authController.login,
 );
 authRouter.post('/logout', authController.logout);
+// Forgot password, logged out: 1) email me a code, 2) code + new password → logged in.
+authRouter.post(
+  '/forgot-password',
+  validate({ body: forgotPasswordSchema }),
+  forgotPasswordPerAccountLimit,
+  forgotPasswordPerIpLimit,
+  authController.forgotPassword,
+);
+authRouter.post(
+  '/reset-password',
+  validate({ body: resetPasswordSchema }),
+  resetPasswordPerAccountLimit,
+  resetPasswordPerIpLimit,
+  authController.resetPassword,
+);
 // Logged in (either role): change my password → logs out my other devices.
 authRouter.post(
   '/change-password',

@@ -9,7 +9,7 @@ const email = z
   .toLowerCase()
   .pipe(z.email({ error: 'Please enter a valid email address' }).max(254));
 
-// The rules for a NEW password (signup and change password share them).
+// The rules for a NEW password (signup, change password and forgot password share them).
 const newPassword = z
   .string({ error: 'Please enter a password' })
   .min(8, { error: 'Password must be at least 8 characters' })
@@ -33,6 +33,17 @@ export const signupSchema = z.object({
 export const loginSchema = z.object({
   email,
   password: z.string({ error: 'Please enter your password' }).min(1, { error: 'Please enter your password' }),
+});
+
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z.object({
+  email,
+  code: z
+    .string({ error: 'Please enter the code from the email' })
+    .trim()
+    .regex(/^\d{6}$/, { error: 'The code is the 6 digits from the email' }),
+  newPassword,
 });
 
 export const changePasswordSchema = z

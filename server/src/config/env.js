@@ -52,11 +52,22 @@ const envSchema = z.object({
   VAPID_PRIVATE_KEY: optional(
     z.string().regex(/^[A-Za-z0-9_-]{40,50}$/, { error: 'does not look like a VAPID private key (use npx web-push generate-vapid-keys)' }),
   ),
+
+  // Email for "Forgot password?" (docs/forgot-password.md): our Google Apps Script's web address and
+  // the secret it expects. OPTIONAL: without them the app says password reset isn't available.
+  EMAIL_SCRIPT_URL: optional(
+    z.string().regex(/^https:\/\/script\.google\.com\/\S+\/exec$/, { error: 'must be the web app URL: https://script.google.com/macros/s/…/exec' }),
+  ),
+  EMAIL_SCRIPT_SECRET: optional(z.string().min(32, { error: 'must be at least 32 characters long' })),
 })
   // The two keys are a PAIR: one without the other would be a mistake, so we refuse to start.
   .refine((vars) => Boolean(vars.VAPID_PUBLIC_KEY) === Boolean(vars.VAPID_PRIVATE_KEY), {
     path: ['VAPID_PRIVATE_KEY'],
     error: 'and VAPID_PUBLIC_KEY must be set together (or both left out to turn push off)',
+  })
+  .refine((vars) => Boolean(vars.EMAIL_SCRIPT_URL) === Boolean(vars.EMAIL_SCRIPT_SECRET), {
+    path: ['EMAIL_SCRIPT_SECRET'],
+    error: 'and EMAIL_SCRIPT_URL must be set together (or both left out to turn email off)',
   });
 
 const result = envSchema.safeParse(process.env);
@@ -75,3 +86,5 @@ export const env = result.data;
 export const isProduction = env.NODE_ENV === 'production';
 /** True when both VAPID keys are set, i.e. we can send push notifications. */
 export const pushEnabled = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+/** True when the email script is set up, i.e. "Forgot password?" can work. */
+export const emailEnabled = Boolean(env.EMAIL_SCRIPT_URL && env.EMAIL_SCRIPT_SECRET);

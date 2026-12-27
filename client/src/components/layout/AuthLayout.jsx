@@ -1,4 +1,4 @@
-// The centered frame used by the Login and Signup pages.
+// The centered frame used by the Login, Signup and Forgot password pages.
 import { Link } from 'react-router-dom';
 
 export default function AuthLayout({ title, subtitle, children, footer }) {

@@ -6,6 +6,7 @@ import PublicOnlyRoute from './components/PublicOnlyRoute.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import StatsPage from './pages/StatsPage.jsx';
 import RevisePage from './pages/RevisePage.jsx';
@@ -27,6 +28,7 @@ export default function App() {
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
 
         {/* Logged in, onboarding not finished yet (either role) */}

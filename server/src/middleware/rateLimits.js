@@ -29,6 +29,7 @@ const HOUR = 60 * MINUTE;
 function waitText(req) {
   const msLeft = (req.rateLimit?.resetTime?.getTime() ?? Date.now()) - Date.now();
   const minutes = Math.max(1, Math.ceil(msLeft / MINUTE));
+  if (minutes > 90) return `${Math.ceil(minutes / 60)} hours`;
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
@@ -109,6 +110,46 @@ export const changePasswordLimit = makeLimiter({
   skipSuccessfulRequests: true,
   keyGenerator: (req) => `user:${req.user.id}`,
   message: (wait) => `Too many wrong passwords. Please wait ${wait} and try again.`,
+});
+
+// ─── Forgot password ────────────────────────────────────────────────────────────────────
+// Asking for a code. Per EMAIL: 5 an hour, so nobody can flood someone's inbox. Unknown emails
+// count too.
+export const forgotPasswordPerAccountLimit = makeLimiter({
+  name: 'forgot-account',
+  windowMs: HOUR,
+  limit: 5,
+  keyGenerator: (req) => `email:${req.valid.body.email}`,
+  message: (wait) => `You've asked for several codes already. Please check your inbox and spam folder, or wait ${wait}.`,
+});
+
+// Per IP: 20 an hour. Google lets us send only 100 emails a day, so one person must not use them up.
+// It also stops someone from checking a long list of emails to see which ones have an account.
+export const forgotPasswordPerIpLimit = makeLimiter({
+  name: 'forgot-ip',
+  windowMs: HOUR,
+  limit: 20,
+  message: (wait) => `Too many codes asked for from your network. Please wait ${wait} and try again.`,
+});
+
+// Entering a code. Per EMAIL: 10 wrong codes a DAY, however many new codes are asked for. Each code
+// already allows only 5 tries; this stops someone from asking for new codes to keep guessing.
+export const resetPasswordPerAccountLimit = makeLimiter({
+  name: 'reset-account',
+  windowMs: 24 * HOUR,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `email:${req.valid.body.email}`,
+  message: (wait) => `Too many wrong codes for this account. Please wait ${wait} and try again.`,
+});
+
+// Per IP: the same idea as the login limit (one network trying codes on many accounts).
+export const resetPasswordPerIpLimit = makeLimiter({
+  name: 'reset-ip',
+  windowMs: 15 * MINUTE,
+  limit: 30,
+  skipSuccessfulRequests: true,
+  message: (wait) => `Too many tries from your network. Please wait ${wait} and try again.`,
 });
 
 // ─── Supporter enters an invite code ────────────────────────────────────────────────────

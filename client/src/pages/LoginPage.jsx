@@ -79,6 +79,14 @@ export default function LoginPage() {
           error={fieldErrors.password}
           required
         />
+        {/* Keeps the email they already typed */}
+        <Link
+          to="/forgot-password"
+          state={{ email: form.email }}
+          className="-mt-2 mb-1 ml-auto flex min-h-11 w-fit items-center text-sm font-semibold text-accent hover:underline"
+        >
+          Forgot password?
+        </Link>
         <Button type="submit" size="lg" loading={submitting} className="w-full">
           Log in
         </Button>

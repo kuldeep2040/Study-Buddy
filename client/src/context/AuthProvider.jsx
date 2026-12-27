@@ -134,6 +134,14 @@ export default function AuthProvider({ children }) {
     return newUser;
   }, []);
 
+  // Forgot password: a correct code + new password also logs you in.
+  const resetPassword = useCallback(async (details) => {
+    const loggedInUser = await authApi.resetPassword(details);
+    setPendingLogout(false);
+    setUser(loggedInUser);
+    return loggedInUser;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       // First (while still logged in): remove this device's push address, so whoever logs in
@@ -161,8 +169,8 @@ export default function AuthProvider({ children }) {
   // useMemo: only create a new value object when something actually changed,
   // so components using useAuth() don't re-render for no reason.
   const value = useMemo(
-    () => ({ user, status, login, signup, logout, retry, updateUser }),
-    [user, status, login, signup, logout, retry, updateUser],
+    () => ({ user, status, login, signup, resetPassword, logout, retry, updateUser }),
+    [user, status, login, signup, resetPassword, logout, retry, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

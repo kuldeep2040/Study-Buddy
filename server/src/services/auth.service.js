@@ -2,6 +2,7 @@
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
 import { Settings } from '../models/Settings.js';
+import { PasswordReset } from '../models/PasswordReset.js';
 import { PushSubscription } from '../models/PushSubscription.js';
 import { AppError } from '../utils/AppError.js';
 import { createAuthToken } from '../utils/authCookie.js';
@@ -49,25 +50,14 @@ export async function login({ email, password }) {
 }
 
 /**
- * Change the password of a logged-in user (student or supporter), then log out every OTHER device:
- *   1. check the current password (a borrowed, unlocked phone shouldn't be enough),
- *   2. save the new hash and add 1 to tokenVersion → every older login token stops working,
- *   3. remove the other devices' push notifications (a logged-out phone must not keep getting
- *      this account's boosts / reminders). `keepPushEndpoint` = this device's, which stays.
- * Returns a fresh token (with the new version) so THIS device stays logged in.
+ * Saves a new password and logs out every device (used by change password AND forgot password):
+ *   1. save the new hash and add 1 to tokenVersion → every older login token stops working,
+ *   2. remove the devices' push notifications (a logged-out phone must not keep getting this
+ *      account's boosts / reminders). `keepPushEndpoint` = this device's, which stays,
+ *   3. forget any "forgot password" code that is still waiting.
+ * The caller must already have checked that this person may do it. Returns the updated user.
  */
-export async function changePassword(userId, { currentPassword, newPassword, keepPushEndpoint }) {
-  const user = await User.findById(userId).select('+passwordHash');
-  if (!user) {
-    throw new AppError(401, 'Please log in again');
-  }
-
-  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
-    const message = 'Your current password is not right';
-    // 400 (not 401): 401 would make the app think the user is logged out.
-    throw new AppError(400, message, [{ field: 'currentPassword', message }]);
-  }
-
+export async function saveNewPassword(user, newPassword, { keepPushEndpoint } = {}) {
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   // Only if nobody changed it in the meantime (same tokenVersion as we just read).
   const updated = await User.findOneAndUpdate(
@@ -83,6 +73,27 @@ export async function changePassword(userId, { currentPassword, newPassword, kee
     userId: user._id,
     ...(keepPushEndpoint ? { endpoint: { $ne: keepPushEndpoint } } : {}),
   });
+  await PasswordReset.updateOne({ userId: user._id }, { $set: { codeHash: null } });
+  return updated;
+}
 
+/**
+ * Change the password of a logged-in user (student or supporter). Asks for the current password
+ * first: a borrowed, unlocked phone shouldn't be enough. Every OTHER device is logged out; the
+ * fresh token returned here keeps THIS device logged in.
+ */
+export async function changePassword(userId, { currentPassword, newPassword, keepPushEndpoint }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) {
+    throw new AppError(401, 'Please log in again');
+  }
+
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    const message = 'Your current password is not right';
+    // 400 (not 401): 401 would make the app think the user is logged out.
+    throw new AppError(400, message, [{ field: 'currentPassword', message }]);
+  }
+
+  const updated = await saveNewPassword(user, newPassword, { keepPushEndpoint });
   return { user: updated.toJSON(), token: createAuthToken(updated._id, updated.tokenVersion) };
 }

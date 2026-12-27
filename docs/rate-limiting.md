@@ -82,6 +82,10 @@ All in `server/src/middleware/rateLimits.js`; wired up in `routes/auth.routes.js
 | `POST /api/auth/signup` | IP address | 10 / hour | every signup that passed validation |
 | `POST /api/links/redeem` | the supporter's account id | 10 / hour | codes that didn't work |
 | `POST /api/auth/change-password` | the logged-in account id | 5 / 15 min | wrong "current password" tries |
+| `POST /api/auth/forgot-password` | the email | 5 / hour | every request (unknown emails too) |
+| `POST /api/auth/forgot-password` | IP address | 20 / hour | every request |
+| `POST /api/auth/reset-password` | the email | 10 / day | wrong codes only |
+| `POST /api/auth/reset-password` | IP address | 30 / 15 min | wrong codes only |
 
 Why these choices:
 

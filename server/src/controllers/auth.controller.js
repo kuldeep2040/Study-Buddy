@@ -1,6 +1,9 @@
 // HTTP layer for auth: read validated input → call the service → set cookie → respond.
 import * as authService from '../services/auth.service.js';
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookie.js';
+import { resetPassword as resetPasswordWithCode, sendResetCode } from '../services/passwordReset.service.js';
+import { emailEnabled } from '../config/env.js';
+import { AppError } from '../utils/AppError.js';
 import { maskEmail } from '../utils/logger.js';
 import { noteSecurity } from '../middleware/requestLog.js';
 
@@ -39,6 +42,26 @@ export async function changePassword(req, res) {
   );
   noteSecurity(req, 'password-changed', {}, 'info'); // every other device is now logged out
   setAuthCookie(res, token); // this device gets a new token; every other device is logged out
+  res.json({ user });
+}
+
+export async function forgotPassword(req, res) {
+  if (!emailEnabled) {
+    throw new AppError(503, "Password reset by email isn't available right now. Please try again later.");
+  }
+  const email = maskEmail(req.valid.body.email);
+  await noteFailure(req, [404, 429, 502], 'password-reset-not-sent', { email }, () => sendResetCode(req.valid.body.email));
+  noteSecurity(req, 'password-reset-asked', { email }, 'info');
+  res.json({ message: "We've sent a code to your email." });
+}
+
+export async function resetPassword(req, res) {
+  const email = maskEmail(req.valid.body.email);
+  const { user, token } = await noteFailure(req, [400, 409], 'password-reset-refused', { email }, () =>
+    resetPasswordWithCode(req.valid.body),
+  );
+  noteSecurity(req, 'password-reset', { resetUser: user.id, email }, 'info');
+  setAuthCookie(res, token); // logged in here; every other device is logged out
   res.json({ user });
 }
 
