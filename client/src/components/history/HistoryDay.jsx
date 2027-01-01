@@ -1,7 +1,8 @@
-// One day in the history: date, total, subjects. Tap to see that day's sessions.
-import { useState } from 'react';
-import { formatDuration, formatTime, todayIst } from '../../utils/format.js';
-import { subjectColor } from '../../utils/subjectColors.js';
+// One day (a row) in the history list: date, total, subjects. Tap to see that day's sessions.
+import { useId, useState } from 'react';
+import { formatDuration, todayIst } from '../../utils/format.js';
+import Icon from '../ui/Icon.jsx';
+import { DaySessions, DaySubjects } from './DaySessions.jsx';
 
 const dayFormatter = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -15,47 +16,27 @@ function dayLabel(date) {
 
 export default function HistoryDay({ day }) {
   const [open, setOpen] = useState(false);
+  const contentId = useId();
 
   return (
-    <article className="rounded-3xl bg-surface shadow-sm shadow-black/[0.04]">
+    <li data-testid="history-day" data-date={day.date}>
       <button
         type="button"
         aria-expanded={open}
+        aria-controls={contentId}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-start gap-3 p-4 text-left"
+        className="flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-(--color-background-muted)/50 focus-visible:-outline-offset-2"
       >
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink">{dayLabel(day.date)}</p>
-          <p className="mt-1 flex flex-wrap gap-1.5">
-            {day.subjects.map((s) => (
-              <span key={s.subject} className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-soft">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: subjectColor(s.subject) }} aria-hidden="true" />
-                {s.subject} {formatDuration(s.minutes)}
-              </span>
-            ))}
-          </p>
-        </div>
-        <span className="font-bold text-ink tabular-nums">{formatDuration(day.totalMinutes)}</span>
-        <span aria-hidden="true" className={`mt-1 text-faint transition ${open ? 'rotate-90' : ''}`}>
-          ›
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="font-semibold">{dayLabel(day.date)}</span>
+          <DaySubjects subjects={day.subjects} />
         </span>
+        <span className="font-semibold tabular-nums">{formatDuration(day.totalMinutes)}</span>
+        <Icon name="chevron" className={`h-5 w-5 shrink-0 text-(--color-icon-secondary) ${open ? '-rotate-90' : 'rotate-90'}`} />
       </button>
-
-      {open && (
-        <ul className="divide-y divide-line border-t border-line px-4">
-          {day.sessions.map((session) => (
-            <li key={session.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-              <span className="min-w-0 truncate text-ink">{session.subject}</span>
-              <span className="text-muted">
-                {formatTime(session.startTime)}
-                {session.endTime ? ` – ${formatTime(session.endTime)}` : ' (in progress)'}
-                {session.status === 'auto-stopped' && ' · auto-stopped'}
-              </span>
-              <span className="font-semibold text-ink-soft tabular-nums">{formatDuration(session.durationMinutes)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
+      <div id={contentId} hidden={!open} className="mx-4 border-t border-(--color-border) pb-1 pl-4">
+        {open && <DaySessions sessions={day.sessions} />}
+      </div>
+    </li>
   );
 }

@@ -1,10 +1,11 @@
 // Supporter enters the invite code the student created → linked straight away (no waiting).
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { redeemInvite } from '../../api/links.js';
 import { getFormErrors } from '../../api/client.js';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
-import TextField from '../ui/TextField.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
 
 export default function LinkStudentForm({ onLinked, onSubmitting }) {
   const [code, setCode] = useState('');
@@ -29,25 +30,27 @@ export default function LinkStudentForm({ onLinked, onSubmitting }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-      <div className="flex items-end gap-2">
-        <TextField
-          label="Invite code"
-          name="code"
-          placeholder="ABCD-EFGH"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={12}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          className="min-w-0 flex-1"
-        />
-        <Button type="submit" loading={submitting} disabled={!code.trim()}>
-          Link
-        </Button>
-      </div>
-      <Alert tone="error">{error}</Alert>
+    <form onSubmit={handleSubmit} noValidate data-testid="link-student">
+      <VStack gap={3}>
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <TextInput
+              label="Invite code"
+              htmlName="code"
+              placeholder="ABCD-EFGH"
+              autoComplete="off"
+              autoCapitalize="characters"
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
+              maxLength={12}
+              value={code}
+              onChange={setCode}
+            />
+          </div>
+          <Button type="submit" variant="primary" isLoading={submitting} isDisabled={!code.trim()} label="Link" />
+        </div>
+        <FormMessage text={error} />
+      </VStack>
     </form>
   );
 }

@@ -1,8 +1,11 @@
-// "Revise today": sorted by subject, then topic name (owner, 2026-12-25; late ones carry a badge).
+// The main tile. "Revise today": sorted by subject, then topic name (owner, 2026-12-25; late ones carry a badge).
 // Ticked ones stay at the end (struck through) so a mistaken tap can be undone today. Empty → a calm "nothing due" with what's coming this week.
 // readOnly + title are for the supporter's view of a student.
-import Card from '../ui/Card.jsx';
-import Alert from '../ui/Alert.jsx';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import RevisionRow from './RevisionRow.jsx';
 
 /** By subject, then topic name ("Array 2" before "Array 10"). A copy: the loaded data isn't changed. */
@@ -21,25 +24,34 @@ function emptyText(today, readOnly) {
 export default function RevisionTodayCard({ today, readOnly = false, busyId = null, error = '', onDone, onUndo, title = 'Revise today' }) {
   const nothingDue = today.due.length === 0;
   return (
-    <Card data-testid="revise-today">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-lg font-bold text-ink">{title}</h2>
-        {!nothingDue && <span className="text-sm font-medium text-muted">{today.due.length} to go</span>}
-      </div>
-      <Alert tone="error" className="mt-2">
-        {error}
-      </Alert>
-      {nothingDue && <p className="mt-2 text-sm text-muted">{emptyText(today, readOnly)}</p>}
-      {(today.due.length > 0 || today.doneToday.length > 0) && (
-        <ul className="mt-1 divide-y divide-line">
-          {bySubjectAndName(today.due).map((revision) => (
-            <RevisionRow key={revision.id} revision={revision} readOnly={readOnly} busy={busyId === revision.id} onToggle={() => onDone?.(revision.id)} />
-          ))}
-          {bySubjectAndName(today.doneToday).map((revision) => (
-            <RevisionRow key={revision.id} revision={revision} done readOnly={readOnly} busy={busyId === revision.id} onToggle={() => onUndo?.(revision.id)} />
-          ))}
-        </ul>
-      )}
+    <Card className="main-tile" data-testid="revise-today">
+      <VStack gap={2}>
+        <div className="flex items-end justify-between gap-3">
+          <Heading level={2}>{title}</Heading>
+          {!nothingDue && (
+            <p className="flex items-baseline gap-1.5 whitespace-nowrap" data-testid="revise-count">
+              <Text type="display-2">{today.due.length}</Text>
+              <Text color="secondary">to go</Text>
+            </p>
+          )}
+        </div>
+        {error && <Banner role="alert" status="error" title={error} />}
+        {nothingDue && (
+          <Text as="p" display="block" textWrap="pretty">
+            {emptyText(today, readOnly)}
+          </Text>
+        )}
+        {(today.due.length > 0 || today.doneToday.length > 0) && (
+          <ul className="divide-y divide-(--color-text-primary)/15 border-t border-(--color-text-primary)/15">
+            {bySubjectAndName(today.due).map((revision) => (
+              <RevisionRow key={revision.id} revision={revision} readOnly={readOnly} busy={busyId === revision.id} onToggle={() => onDone?.(revision.id)} />
+            ))}
+            {bySubjectAndName(today.doneToday).map((revision) => (
+              <RevisionRow key={revision.id} revision={revision} done readOnly={readOnly} busy={busyId === revision.id} onToggle={() => onUndo?.(revision.id)} />
+            ))}
+          </ul>
+        )}
+      </VStack>
     </Card>
   );
 }

@@ -37,7 +37,7 @@ async function handlePush(event) {
 
   await self.registration.showNotification(message.title || 'Study Buddy', {
     body: message.body || '',
-    icon: '/pwa-192x192.png', // the big coloured picture inside the notification
+    icon: '/Logos/app/icon-192.png', // the big coloured picture inside the notification
     // The small status-bar icon. Android paints it in ONE colour using only its shape, so it must be
     // a white shape on transparent (the app icon is a full square → it showed as a white square).
     badge: '/notification-badge.png',

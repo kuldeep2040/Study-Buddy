@@ -4,6 +4,7 @@
 //   topics           = the student's revision topics (null while loading)
 //   onAdd(chapter)   → the new topic; onRemove(topicId). Both throw on failure.
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
 import { getErrorMessage } from '../../api/client.js';
 import { getSyllabus } from '../../api/syllabus.js';
 import { usePolledData } from '../../hooks/usePolledData.js';
@@ -40,35 +41,34 @@ export default function SyllabusPicks({ subject, topics, onAdd, onRemove, title 
       setJustAdded((ids) => new Set(ids).add(topic.id));
     });
 
-  const action = '-mr-1 min-h-11 shrink-0 rounded-xl px-2 text-sm font-semibold disabled:opacity-60';
   return (
     <div data-testid="syllabus-picks">
-      <p className="text-sm font-medium text-ink-soft">{title ?? `Tap a ${unitWords(section.unit).one} to add it, or type a topic below`}</p>
+      <p className="text-sm font-semibold">{title ?? `Tap a ${unitWords(section.unit).one} to add it, or type a topic below`}</p>
       {/* A long list scrolls inside its own box, so the page stays short. */}
-      <ul className="mt-1.5 max-h-64 divide-y divide-line overflow-y-auto rounded-2xl bg-surface px-3 text-left ring-1 ring-line ring-inset">
+      <ul className="mt-1.5 max-h-64 divide-y divide-(--color-border) overflow-y-auto rounded-(--radius-element) bg-(--color-background-surface) px-3 text-left ring-1 ring-(--color-border-emphasized) ring-inset">
         {chapters.map((chapter) => {
           const topic = planned.get(keyOf(chapter.name));
           const saving = busy.has(chapter.id);
           return (
             <li key={chapter.id} className="flex min-h-11 items-center gap-2" data-testid="syllabus-pick">
-              <span className="min-w-0 flex-1 py-1.5 text-sm text-ink">{chapter.name}</span>
+              <span className="min-w-0 flex-1 py-1.5 text-sm">{chapter.name}</span>
               {!topic ? (
-                <button type="button" disabled={saving} onClick={() => add(chapter)} aria-label={`Add ${chapter.name} to revision`} className={`${action} text-accent`}>
+                <Button variant="ghost" className="-mr-3 shrink-0 text-(--color-text-accent)!" isDisabled={saving} onClick={() => add(chapter)} label={`Add ${chapter.name} to revision`}>
                   {saving ? 'Adding…' : '+ Revise'}
-                </button>
+                </Button>
               ) : justAdded.has(topic.id) && topic.stepsDone === 0 ? (
-                <button type="button" disabled={saving} onClick={() => run(chapter, () => onRemove(topic.id))} aria-label={`Undo adding ${chapter.name}`} className={`${action} text-success`}>
+                <Button variant="ghost" className="-mr-3 shrink-0 text-(--color-text-success)!" isDisabled={saving} onClick={() => run(chapter, () => onRemove(topic.id))} label={`Undo adding ${chapter.name}`}>
                   ✓ Added · <span className="underline">Undo</span>
-                </button>
+                </Button>
               ) : (
-                <span className="shrink-0 px-1 text-xs font-semibold text-success">✓ In revision</span>
+                <span className="shrink-0 px-1 text-sm font-semibold text-(--color-text-success)">✓ In revision</span>
               )}
             </li>
           );
         })}
       </ul>
       {error && (
-        <p className="mt-1.5 text-sm text-danger" role="alert">
+        <p className="mt-1.5 text-sm text-(--color-text-error)" role="alert">
           {error}
         </p>
       )}

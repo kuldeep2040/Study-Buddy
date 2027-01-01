@@ -1,8 +1,13 @@
 // "You're studying solo" — shown while no supporter is linked. "Not today" hides it until
 // tomorrow on THIS device (saved in localStorage with today's date).
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { todayIst } from '../../utils/format.js';
+import Icon from '../ui/Icon.jsx';
 
 const KEY = 'studybuddy:soloBannerDismissedOn';
 
@@ -28,22 +33,20 @@ export default function SoloBanner() {
   }
 
   return (
-    <div className="flex items-start gap-3 rounded-3xl bg-surface p-4 shadow-sm shadow-black/[0.04]">
-      <span className="text-2xl" aria-hidden="true">
-        🧑‍🚀
-      </span>
-      <div className="flex-1">
-        <p className="font-semibold text-ink">You&apos;re studying solo.</p>
-        <p className="text-sm text-muted">Invite a supporter to stay accountable.</p>
-        <div className="mt-2 flex gap-2">
-          <Link to="/settings" className="flex min-h-11 items-center rounded-2xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-strong">
-            Invite someone
-          </Link>
-          <button type="button" onClick={dismiss} className="min-h-11 rounded-2xl px-3 text-sm font-medium text-muted hover:bg-surface-2">
-            Not today
-          </button>
-        </div>
-      </div>
-    </div>
+    <Card>
+      <HStack gap={3}>
+        <Icon name="invite" className="mt-0.5 h-6 w-6 shrink-0 text-(--color-icon-accent)" />
+        <VStack gap={3}>
+          <VStack>
+            <Text weight="semibold">You&apos;re studying solo.</Text>
+            <Text color="secondary">Invite a supporter to stay accountable.</Text>
+          </VStack>
+          <HStack gap={2} wrap="wrap">
+            <Button href="/settings" label="Invite someone" />
+            <Button variant="ghost" onClick={dismiss} label="Not today" />
+          </HStack>
+        </VStack>
+      </HStack>
+    </Card>
   );
 }

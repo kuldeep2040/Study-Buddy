@@ -1,14 +1,16 @@
 // Student onboarding step 2: subjects + daily goal. A DSA-only student gets no subject editor:
 // their topics are the DSA patterns (owner, 2026-12-20).
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
+import { VStack } from '@astryxdesign/core/VStack';
 import { updateSettings } from '../../api/settings.js';
 import { getErrorMessage } from '../../api/client.js';
 import { useSubjects } from '../../hooks/useSubjects.js';
 import StepShell from './StepShell.jsx';
 import SubjectChipsEditor from './SubjectChipsEditor.jsx';
 import GoalPicker from './GoalPicker.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
 import Spinner from '../ui/Spinner.jsx';
 
 export default function StudyPlanStep({ settings, onBack, onDone }) {
@@ -30,16 +32,17 @@ export default function StudyPlanStep({ settings, onBack, onDone }) {
 
   return (
     <StepShell step={2} title="Your study plan 📚" subtitle="You can change all of this later in Settings.">
-      <div className="space-y-6">
-        <Alert tone="error">{error}</Alert>
-        <section>
-          <h2 className="mb-2 font-semibold text-ink">{subjectsState.topicsOnly ? 'Topics' : 'Subjects'}</h2>
+      <VStack gap={6}>
+        <section className="grid grid-cols-1 gap-3">
+          <Heading level={2}>
+            {subjectsState.topicsOnly ? 'Topics' : 'Subjects'}
+          </Heading>
           {subjectsState.status === 'loading' ? (
-            <Spinner className="h-5 w-5 text-accent" />
+            <Spinner className="h-5 w-5 text-(--color-icon-accent)" />
           ) : subjectsState.status === 'error' ? (
-            <p className="text-sm text-danger">{subjectsState.error}</p>
+            <FormMessage text={subjectsState.error} />
           ) : subjectsState.topicsOnly ? (
-            <p className="text-sm text-muted" data-testid="dsa-topics-note">
+            <p className="text-(--color-text-secondary)" data-testid="dsa-topics-note">
               Your topics come from the DSA list: {subjectsState.subjects.slice(0, 3).map((s) => s.name).join(', ')}
               {subjectsState.subjects.length > 3 && ` and ${subjectsState.subjects.length - 3} more`}. You pick one each time you start studying.
             </p>
@@ -47,20 +50,23 @@ export default function StudyPlanStep({ settings, onBack, onDone }) {
             <SubjectChipsEditor subjectsState={subjectsState} />
           )}
         </section>
-        <section>
-          <h2 className="font-semibold text-ink">Daily goal</h2>
-          <p className="mb-3 text-sm text-muted">How long do you want to study each day?</p>
+        <section className="grid grid-cols-1 gap-3 border-t border-(--color-border) pt-6">
+          <div>
+            <Heading level={2}>
+              Daily goal
+            </Heading>
+            <p className="text-(--color-text-secondary)">How long do you want to study each day?</p>
+          </div>
           <GoalPicker value={goal} onChange={setGoal} />
         </section>
-        <div className="flex gap-2">
-          <Button variant="secondary" size="lg" onClick={onBack}>
-            Back
-          </Button>
-          <Button size="lg" className="flex-1" loading={saving} onClick={handleNext}>
-            Next
-          </Button>
-        </div>
-      </div>
+        <VStack gap={3}>
+          <FormMessage text={error} />
+          <div className="flex gap-2">
+            <Button size="lg" onClick={onBack} label="Back" />
+            <Button variant="primary" size="lg" className="flex-1" isLoading={saving} onClick={handleNext} label="Next" />
+          </div>
+        </VStack>
+      </VStack>
     </StepShell>
   );
 }

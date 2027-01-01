@@ -1,14 +1,15 @@
 // Student onboarding step 3: invite a supporter (optional). Finishing marks onboarding complete;
 // the route guard then sends him to the home screen automatically.
 import { useEffect, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { VStack } from '@astryxdesign/core/VStack';
 import { listMyLinks } from '../../api/links.js';
 import { completeOnboarding } from '../../api/settings.js';
 import { getErrorMessage } from '../../api/client.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import StepShell from './StepShell.jsx';
 import InviteCodeCard from '../settings/InviteCodeCard.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
 
 export default function InviteStep({ examName, onBack }) {
   const { updateUser } = useAuth();
@@ -42,21 +43,18 @@ export default function InviteStep({ examName, onBack }) {
       title="Invite a supporter 🤝"
       subtitle="Someone who cheers you on, like a sibling or parent. Optional: you can study solo and invite someone later."
     >
-      <div className="space-y-4">
-        <Alert tone="error">{error}</Alert>
+      <VStack gap={4}>
         <InviteCodeCard pendingInvite={pendingInvite} onInviteChange={setPendingInvite} examName={examName} />
-        <p className="text-sm text-muted">
-          They sign up as a <strong>supporter</strong> and enter your code. Nothing is shared until they do.
+        <p className="text-sm text-(--color-text-secondary)">
+          They sign up as a <strong className="font-semibold">supporter</strong> and enter your code. Nothing is shared until they do.
         </p>
+        <FormMessage text={error} />
+        {/* White, not blue: the blue button on this step is the invite itself. */}
         <div className="flex gap-2">
-          <Button variant="secondary" size="lg" onClick={onBack}>
-            Back
-          </Button>
-          <Button size="lg" className="flex-1" loading={finishing} onClick={finish}>
-            {pendingInvite ? 'Done' : 'Skip for now'}
-          </Button>
+          <Button size="lg" onClick={onBack} label="Back" />
+          <Button size="lg" className="flex-1" isLoading={finishing} onClick={finish} label={pendingInvite ? 'Done' : 'Skip for now'} />
         </div>
-      </div>
+      </VStack>
     </StepShell>
   );
 }

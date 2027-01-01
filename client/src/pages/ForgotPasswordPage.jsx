@@ -1,7 +1,8 @@
 // "Forgot password?" from the login page. Step 1: ask for a code. Step 2: code + new password.
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
+import AuthLink from '../components/auth/AuthLink.jsx';
 import RequestCodeForm from '../components/auth/RequestCodeForm.jsx';
 import ResetPasswordForm from '../components/auth/ResetPasswordForm.jsx';
 
@@ -10,11 +11,8 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState(location.state?.email ?? ''); // already typed on the login page
   const [step, setStep] = useState('ask'); // 'ask' | 'sent' | 'have-code'
 
-  const backToLogin = (
-    <Link to="/login" className="font-semibold text-accent hover:underline">
-      Back to log in
-    </Link>
-  );
+  const backToLogin = <AuthLink to="/login">Back to log in</AuthLink>;
+  const emailInBold = <strong className="font-semibold wrap-anywhere text-(--color-text-primary)">{email}</strong>;
 
   if (step === 'ask') {
     return (
@@ -23,10 +21,7 @@ export default function ForgotPasswordPage() {
         subtitle="We'll email you a code to set a new one."
         footer={
           <>
-            {backToLogin} ·{' '}
-            <Link to="/signup" className="font-semibold text-accent hover:underline">
-              Create an account
-            </Link>
+            {backToLogin} · <AuthLink to="/signup">Create an account</AuthLink>
           </>
         }
       >
@@ -42,15 +37,16 @@ export default function ForgotPasswordPage() {
         <>
           {step === 'sent' ? (
             <>
-              We've sent a 6-digit code to <strong className="break-all text-ink">{email}</strong>. It works for 15 minutes. Can't see
-              it? Look in spam too.
+              We've sent a 6-digit code to {emailInBold}. It works for 15 minutes. Can't see it? Look in spam too.
             </>
           ) : (
-            <>
-              Enter the newest code we sent to <strong className="break-all text-ink">{email}</strong>.
-            </>
-          )}{' '}
-          <button type="button" onClick={() => setStep('ask')} className="font-semibold text-accent hover:underline">
+            <>Enter the newest code we sent to {emailInBold}.</>
+          )}
+          <button
+            type="button"
+            onClick={() => setStep('ask')}
+            className="-mb-2 flex min-h-11 cursor-pointer items-center font-semibold text-(--color-text-accent) hover:underline"
+          >
             Change email
           </button>
         </>

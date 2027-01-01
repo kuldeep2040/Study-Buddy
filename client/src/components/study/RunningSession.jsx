@@ -4,11 +4,16 @@
 // Nothing here counts seconds itself: every tick recalculates from the session's start and
 // pauses (utils/sessionClock.js), so a refresh, a closed tab or a sleeping phone can't break it.
 import { useCallback, useState } from 'react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { IconButton } from '@astryxdesign/core/IconButton';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { useRunningTimer } from '../../hooks/useRunningTimer.js';
 import { AUTO_STOP_HOURS, formatDuration, formatTime } from '../../utils/format.js';
 import { enterFullscreen } from '../../utils/fullscreen.js';
 import ProgressRing from '../ui/ProgressRing.jsx';
 import Icon from '../ui/Icon.jsx';
+import TimerDigits from './TimerDigits.jsx';
 import TimerControls from './TimerControls.jsx';
 import FullscreenTimer from './FullscreenTimer.jsx';
 
@@ -29,61 +34,61 @@ export default function RunningSession({ session, clockOffsetMs, busy, soundEnab
     await onStop();
   }
 
+  // "0:52:01" is wider than "24:59": one size smaller keeps it clear of the ring.
+  const time = (
+    <Text type={bigText.length > 5 ? 'display-2' : 'display-1'} className="tracking-[-0.03em]" color={view.phase === 'paused' ? 'secondary' : 'primary'} hasTabularNumbers role="timer" aria-label={`Timer ${bigText}`}>
+      <TimerDigits text={view.phase === 'break-over' ? '0:00' : bigText} />
+    </Text>
+  );
+  const status = (
+    <Text type="label" color={view.phase === 'paused' ? 'secondary' : 'accent'} className={view.phase.startsWith('break') ? 'text-(--color-text-warning)!' : ''}>
+      {view.isPomodoro ? view.label : view.phase === 'paused' ? `Paused · ${session.subject}` : `Studying ${session.subject}`}
+    </Text>
+  );
+
   return (
-    <div className="flex flex-col items-center text-center" data-testid="running-session">
+    <VStack gap={4} data-testid="running-session">
       {view.phase === 'break-over' && (
-        <p role="alert" className="mb-3 w-full animate-pulse rounded-2xl bg-highlight-soft px-4 py-2.5 text-sm font-bold text-highlight">
-          ⏰ Break over! Ready for round {view.nextRoundLabel}?
-        </p>
+        <Banner role="alert" status="warning" icon={<Icon name="clock" className="h-5 w-5" />} title={`Break over! Ready for round ${view.nextRoundLabel}?`} />
       )}
 
-      {/* The ring, with the full-screen button at its top-right (relative = position the button against this row) */}
-      <div className="relative flex w-full justify-center">
-        <button
-          type="button"
+      {/* relative = the full-screen button sits in the top-right corner of this block */}
+      <div className="relative">
+        <IconButton
+          className="absolute! top-0 right-0 z-1"
+          variant="ghost"
+          label="Full-screen timer"
+          tooltip="Full screen"
           onClick={openFullscreen}
-          aria-label="Full-screen timer"
-          title="Full screen"
-          className="absolute top-0 right-0 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-soft shadow-sm hover:bg-surface-2"
-        >
-          <Icon name="expand" className="h-5 w-5" />
-        </button>
-        <div className="rounded-full bg-accent-soft/30 p-2.5">
-          <div className="rounded-full bg-surface shadow-sm">
-            <ProgressRing value={view.progress ?? 1} size={176} stroke={8} tone={RING_TONE[view.phase] ?? 'accent'} label={view.label}>
-              <p
-                className={`flex items-center gap-1.5 text-xs font-semibold ${view.phase === 'paused' ? 'text-muted' : view.phase.startsWith('break') ? 'text-highlight' : 'text-accent'}`}
-              >
-                {(view.phase === 'studying' || view.phase === 'focus') && (
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-success" aria-hidden="true" />
-                )}
-                {view.isPomodoro ? view.label : view.phase === 'paused' ? `Paused · ${session.subject}` : `Studying ${session.subject}`}
-              </p>
-              <p
-                className={`mt-1 text-4xl font-bold tracking-tight tabular-nums ${view.phase === 'paused' ? 'text-muted' : 'text-ink'}`}
-                role="timer"
-                aria-label={`Timer ${bigText}`}
-              >
-                {view.phase === 'break-over' ? '0:00' : bigText}
-              </p>
-              <p className="mt-0.5 text-xs text-muted">
-                {view.isPomodoro
-                  ? `${session.subject} · studied ${formatDuration(view.studiedMs / 60000)}`
-                  : `since ${formatTime(session.startTime)}`}
-              </p>
-            </ProgressRing>
-          </div>
-        </div>
+          icon={<Icon name="expand" className="h-5 w-5" />}
+        />
+        {/* Pomodoro: the ring fills as the round goes on. Normal timer: no end to fill towards, so it's a full ring. */}
+        <VStack hAlign="center">
+          <ProgressRing value={view.progress ?? 1} size={224} stroke={12} tone={RING_TONE[view.phase] ?? 'accent'} label={view.label}>
+            {/* a long subject name wraps inside the circle, two lines at most */}
+            <div className="line-clamp-2 px-8 text-balance">{status}</div>
+            {time}
+            <Text type="supporting" color="secondary" className="px-8">
+              {view.isPomodoro ? (
+                <>
+                  {session.subject}
+                  <br />
+                  studied {formatDuration(view.studiedMs / 60000)}
+                </>
+              ) : (
+                `since ${formatTime(session.startTime)}`
+              )}
+            </Text>
+          </ProgressRing>
+        </VStack>
       </div>
 
-      <div className="mt-4 w-full max-w-sm">
-        <TimerControls view={view} busy={busy} onPause={onPause} onResume={onResume} onStop={stop} />
-      </div>
-      <p className="mt-2 text-xs text-muted">
+      <TimerControls view={view} busy={busy} onPause={onPause} onResume={onResume} onStop={stop} />
+      <Text as="p" display="block" type="supporting" color="secondary" textWrap="pretty">
         {view.phase === 'paused'
           ? 'Paused time doesn’t count. A pause over 1 hour ends the session.'
           : `Forgot to stop? Sessions stop automatically after ${AUTO_STOP_HOURS} hours of study.`}
-      </p>
+      </Text>
 
       {fullscreen && (
         <FullscreenTimer
@@ -97,6 +102,6 @@ export default function RunningSession({ session, clockOffsetMs, busy, soundEnab
           onExit={closeFullscreen}
         />
       )}
-    </div>
+    </VStack>
   );
 }

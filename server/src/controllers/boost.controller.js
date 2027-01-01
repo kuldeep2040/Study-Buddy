@@ -5,6 +5,9 @@ import * as boostService from '../services/boost.service.js';
 export async function listMine(req, res) {
   res.json(await boostService.listUnseenBoosts(req.user));
 }
+export async function listEarlier(req, res) {
+  res.json(await boostService.listEarlierBoosts(req.user, req.valid.query.limit));
+}
 export async function markSeen(req, res) {
   res.json(await boostService.markSeen(req.user, req.valid.body.ids));
 }

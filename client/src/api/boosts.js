@@ -1,9 +1,16 @@
 // Boosts the STUDENT received from supporters. (Supporters send them via api/supporter.js → sendBoost.)
 import { api } from './client.js';
 
-/** → { boosts: [{ id, text, supporterName, createdAt }] (≤10 unseen, newest first), total } */
+/** → { boosts: [{ id, text, supporterName, createdAt }] (≤10 unseen, newest first), total,
+ *     latestId (the last boost sent, seen or not) } */
 export async function getMyBoosts({ signal } = {}) {
   const { data } = await api.get('/boosts', { signal });
+  return data;
+}
+
+/** Boosts already answered or hidden, newest first. → { boosts: [{ id, text, supporterName, createdAt, reply (text | null) }], hasMore } */
+export async function getEarlierBoosts(limit, { signal } = {}) {
+  const { data } = await api.get('/boosts/earlier', { params: { limit }, signal });
   return data;
 }
 

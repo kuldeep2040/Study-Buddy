@@ -9,20 +9,20 @@ export default function MockTestDetails({ test, previous }) {
   const nothingMore = test.subjects.length === 0 && mistakes.length === 0 && !ranks;
 
   return (
-    <div className="space-y-3 text-sm" data-testid="test-details">
+    <div className="grid gap-4 text-sm" data-testid="test-details">
       {test.subjects.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="grid gap-3">
           {test.subjects.map((item) => (
-            <li key={item.subject}>
+            <li key={item.subject} className="grid gap-1.5">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColor(item.subject) }} aria-hidden="true" />
-                <span className="flex-1 font-semibold text-ink">{item.subject}</span>
-                <span className="text-ink-soft tabular-nums">
-                  {formatMarks(item.score)}/{formatMarks(item.maxScore)} · <b className="text-ink">{formatPercent(item.percent)}</b>
+                <span className="min-w-0 flex-1 font-semibold wrap-break-word">{item.subject}</span>
+                <span className="text-(--color-text-secondary) tabular-nums">
+                  {formatMarks(item.score)}/{formatMarks(item.maxScore)} · <b className="font-semibold text-(--color-text-primary)">{formatPercent(item.percent)}</b>
                 </span>
               </div>
-              <div className="mt-1 h-1.5 rounded-full bg-surface" aria-hidden="true">
-                <div className="h-1.5 rounded-full" style={{ width: `${Math.max(0, Math.min(100, item.percent))}%`, backgroundColor: subjectColor(item.subject) }} />
+              <div className="h-2 overflow-hidden rounded-full bg-(--color-track)" aria-hidden="true">
+                <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, item.percent))}%`, backgroundColor: subjectColor(item.subject) }} />
               </div>
             </li>
           ))}
@@ -30,12 +30,12 @@ export default function MockTestDetails({ test, previous }) {
       )}
 
       {mistakes.length > 0 && (
-        <ul className="space-y-1 text-ink-soft" data-testid="mistake-lines">
+        <ul className="grid gap-1" data-testid="mistake-lines">
           {mistakes.map((line) => (
             <li key={line.key}>
-              {line.label}: <b className="text-ink">{line.value}</b>
+              {line.label}: <b className="font-semibold">{line.value}</b>
               {line.was !== null && (
-                <span className={line.better ? 'text-success' : 'text-muted'}>
+                <span className={line.better ? 'text-(--color-text-success)' : 'text-(--color-text-secondary)'}>
                   {' '}
                   (was {line.was} last test){line.better ? ' 👏' : ''}
                 </span>
@@ -45,8 +45,8 @@ export default function MockTestDetails({ test, previous }) {
         </ul>
       )}
 
-      {ranks && <p className="font-semibold text-ink">{ranks}</p>}
-      {nothingMore && <p className="text-muted">No subject marks or extra details for this test.</p>}
+      {ranks && <p className="font-semibold">{ranks}</p>}
+      {nothingMore && <p className="text-(--color-text-secondary)">No subject marks or extra details for this test.</p>}
     </div>
   );
 }

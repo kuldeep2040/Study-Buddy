@@ -1,8 +1,18 @@
 // The month's day boxes, Monday first. Colour = how much was studied (owner's streak rule):
-//   grey nothing · light teal some · teal a streak day (≥ half the goal) · full teal = goal reached (calendarColors.js)
-// Today has an orange ring, exam days a 📝, the selected day a dark ring. Each box is a 44px button.
+//   grey nothing · light blue some · blue a streak day (≥ half the goal) · full blue = goal reached (calendarColors.js)
+// Today has a dark ring, exam days a small flag, the selected day a blue outline. Each box is a button, 44px high on a phone.
 import { formatDuration } from '../../utils/format.js';
-import { LEVEL_STYLE, LEVEL_TEXT } from './calendarColors.js';
+import Icon from '../ui/Icon.jsx';
+import { LEVEL_STYLE, LEVEL_TEXT, TODAY_RING } from './calendarColors.js';
+
+/** The mark on a day with an exam (also in the legend). */
+export function ExamFlag({ className = '' }) {
+  return (
+    <span className={`flex h-4.5 w-4.5 items-center justify-center rounded-full bg-(--color-text-primary) text-(--color-background-surface) ${className}`} aria-hidden="true">
+      <Icon name="flag" className="h-3 w-3" />
+    </span>
+  );
+}
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -20,7 +30,7 @@ export default function MonthGrid({ weeks, selectedDate, onSelect }) {
     <div role="grid" aria-label="Study calendar" className="select-none">
       <div role="row" className="grid grid-cols-7 gap-1.5 pb-1">
         {WEEKDAYS.map((label, i) => (
-          <span key={i} role="columnheader" className="text-center text-xs font-semibold text-muted">
+          <span key={i} role="columnheader" className="text-center text-sm text-(--color-text-secondary)">
             {label}
           </span>
         ))}
@@ -38,17 +48,13 @@ export default function MonthGrid({ weeks, selectedDate, onSelect }) {
                 data-date={cell.date}
                 data-level={cell.level}
                 onClick={() => onSelect(cell.date)}
-                className={`relative flex aspect-square min-h-11 flex-col items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition
-                  ${cell.isFuture ? 'text-faint ring-1 ring-line ring-inset' : LEVEL_STYLE[cell.level]}
-                  ${cell.isToday ? 'ring-2 ring-highlight ring-inset' : ''}
-                  ${cell.date === selectedDate ? 'outline-2 outline-offset-2 outline-ink' : ''}`}
+                className={`relative flex h-11 w-full cursor-pointer flex-col items-center justify-center rounded-(--radius-element) text-sm font-semibold tabular-nums sm:aspect-square sm:h-auto
+                  ${cell.isFuture ? 'text-(--color-text-secondary) ring-1 ring-(--color-border) ring-inset' : LEVEL_STYLE[cell.level]}
+                  ${cell.isToday ? TODAY_RING : ''}
+                  ${cell.date === selectedDate ? 'outline-2 outline-offset-2 outline-(--color-text-accent)' : ''}`}
               >
                 {cell.day}
-                {cell.exams.length > 0 && (
-                  <span className="absolute -top-1.5 -right-1 text-xs leading-none" aria-hidden="true">
-                    📝
-                  </span>
-                )}
+                {cell.exams.length > 0 && <ExamFlag className="absolute -top-1.5 -right-1" />}
               </button>
             ) : (
               <span key={`pad-${w}-${i}`} role="gridcell" aria-hidden="true" />

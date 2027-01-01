@@ -19,6 +19,11 @@ export const sendBoostSchema = z
     error: 'Pick a ready-made boost or write your own (one of the two)',
   });
 
+/** GET /boosts/earlier?limit=20 ("Show older" asks again with a bigger limit) */
+export const earlierBoostsSchema = z.object({
+  limit: z.coerce.number({ error: 'limit must be a number' }).int().min(1).max(300).default(20),
+});
+
 /** POST /boosts/seen → { ids: [...] } */
 export const markSeenSchema = z.object({
   ids: z.array(objectId('boost id'), { error: 'ids must be a list' }).min(1, { error: 'No boosts given' }).max(50),

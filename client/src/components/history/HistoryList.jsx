@@ -2,9 +2,10 @@
 // `fetchPage({ page, signal })` loads one page — the student's own or a linked student's,
 // so both sides always see exactly the same thing.
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getErrorMessage } from '../../api/client.js';
-import Card from '../ui/Card.jsx';
-import Button from '../ui/Button.jsx';
 import Icon from '../ui/Icon.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import HistoryDay from './HistoryDay.jsx';
@@ -75,36 +76,57 @@ export default function HistoryList({ fetchPage, emptyText = 'No study sessions 
 
   if (status === 'loading') {
     return (
-      <Card className="flex items-center justify-center gap-3 py-10 text-muted">
-        <Spinner className="h-5 w-5 text-accent" /> Loading history…
+      <Card>
+        {/* About as tall as a page of five days, so the page doesn't jump */}
+        <p className="flex min-h-72 items-center justify-center gap-3 text-(--color-text-secondary)">
+          <Spinner className="h-5 w-5 text-(--color-icon-accent)" /> Loading history…
+        </p>
       </Card>
     );
   }
-  if (status === 'error') return <Card className="text-center text-ink-soft">{error}</Card>;
+  if (status === 'error') return <Card>{error}</Card>;
 
   const { days, totalPages } = data;
   return (
-    <div ref={topRef} className="scroll-mt-4 space-y-3">
-      {days.length === 0 && <Card className="text-center text-muted">{emptyText}</Card>}
-      <div className={`space-y-3 transition-opacity ${switching ? 'opacity-50' : ''}`} aria-busy={switching}>
-        {days.map((day) => (
-          <HistoryDay key={day.date} day={day} />
-        ))}
-      </div>
+    // scroll-mt: goTo() stops here, clear of the sticky top bar
+    <VStack ref={topRef} gap={3} className="scroll-mt-20">
+      {days.length === 0 ? (
+        <Card className="text-(--color-text-secondary)">{emptyText}</Card>
+      ) : (
+        <Card padding={0} className="overflow-hidden">
+          <ul className={`divide-y divide-(--color-border) transition-opacity motion-reduce:transition-none ${switching ? 'opacity-50' : ''}`} aria-busy={switching}>
+            {days.map((day) => (
+              <HistoryDay key={day.date} day={day} />
+            ))}
+          </ul>
+        </Card>
+      )}
       {totalPages > 1 && (
         <nav className="flex items-center gap-2" aria-label="History pages">
-          <Button variant="secondary" className="flex-1" disabled={page <= 1 || switching} onClick={() => goTo(page - 1)}>
-            <Icon name="back" className="h-4 w-4" /> Newer
-          </Button>
-          <span className="min-w-20 text-center text-sm text-muted" aria-live="polite">
+          <Button
+            className="flex-1"
+            label="Newer"
+            isDisabled={page <= 1 || switching}
+            onClick={() => goTo(page - 1)}
+            icon={<Icon name="back" className="h-4 w-4" />}
+          />
+          <span className="min-w-12 shrink-0 text-center text-sm text-(--color-text-secondary) tabular-nums" aria-live="polite">
             {page} of {totalPages}
           </span>
-          <Button variant="secondary" className="flex-1" disabled={page >= totalPages || switching} onClick={() => goTo(page + 1)}>
-            Older <Icon name="chevron" className="h-4 w-4" />
-          </Button>
+          <Button
+            className="flex-1"
+            label="Older"
+            isDisabled={page >= totalPages || switching}
+            onClick={() => goTo(page + 1)}
+            endContent={<Icon name="chevron" className="h-4 w-4" />}
+          />
         </nav>
       )}
-      {error && status === 'ready' && <p className="text-sm text-danger">{error}</p>}
-    </div>
+      {error && status === 'ready' && (
+        <p role="alert" className="text-sm text-(--color-text-error)">
+          {error}
+        </p>
+      )}
+    </VStack>
   );
 }

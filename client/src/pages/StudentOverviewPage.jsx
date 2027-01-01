@@ -1,9 +1,13 @@
-// Supporter's READ-ONLY view of one student. Always on top: live status, today vs goal (+ last
-// session) and "Send a boost". The rest is in tabs (owner, 2026-12-14, "make it organised"):
+// Supporter's READ-ONLY view of one student. Always on top: the main tile (live status,
+// today vs goal, last session) and "Send a boost". The rest is in tabs (owner, 2026-12-14, "make it organised"):
 //   Overview (exam countdown, this week, Telegram, Stop following) · Calendar · Revision · Mock tests · History
 // If the link ended (e.g. stopped following on another device), the server answers 404 and we show a friendly message.
 import { useCallback, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Link } from '@astryxdesign/core/Link';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getStudentHistory, getStudentOverview } from '../api/supporter.js';
 import { endLink } from '../api/links.js';
 import { getErrorMessage } from '../api/client.js';
@@ -12,11 +16,11 @@ import { useWeekHistory } from '../hooks/useWeekHistory.js';
 import { buildWeekStats } from '../utils/week.js';
 import { recentDailyAverage } from '../utils/examCountdown.js';
 import { daysUntil, istDateString } from '../utils/format.js';
-import Card from '../components/ui/Card.jsx';
-import Button from '../components/ui/Button.jsx';
+import ConfirmPopup from '../components/ui/ConfirmPopup.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import Icon from '../components/ui/Icon.jsx';
 import HistoryList from '../components/history/HistoryList.jsx';
+import TabStatus from '../components/supporter/TabStatus.jsx';
 import StudentHeader from '../components/supporter/StudentHeader.jsx';
 import TodayProgressCard from '../components/supporter/TodayProgressCard.jsx';
 import WeekCard from '../components/supporter/WeekCard.jsx';
@@ -39,6 +43,8 @@ const TABS = [
   { value: 'history', label: 'History' },
 ];
 
+const WRAPS = 'h-auto! min-h-11 py-2! [&_span]:whitespace-normal!'; // a long name goes onto a second line instead of being cut off
+
 /** Today in India ('YYYY-MM-DD'): the student's "today" (the app is India-only). */
 const todayForPace = () => istDateString(Date.now());
 
@@ -53,7 +59,7 @@ export default function StudentOverviewPage() {
   // The student's last 7 full days, for the countdown's pace check (same maths as their own Stats).
   const fetchRecent = useCallback((options) => getStudentHistory(studentId, { ...options, days: 7, before: todayForPace() }), [studentId]);
   const recent = usePolledData(fetchRecent, { intervalMs: 600000, cacheKey: `supporter:${studentId}:recent:${todayForPace()}` }).data;
-  const [removing, setRemoving] = useState(false);
+  const [stopping, setStopping] = useState(false); // asking "Stop following …?"
   const [boostOpen, setBoostOpen] = useState(false);
   // The open tab lives in the URL (?tab=tests), so a refresh or the Back button keeps it.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,38 +79,31 @@ export default function StudentOverviewPage() {
   );
 
   async function stopFollowing() {
-    if (!window.confirm(`Stop following ${student.name}? You'll need a new invite code to link again.`)) return;
-    setRemoving(true);
-    try {
-      await endLink(student.linkId);
-      navigate('/supporter', { replace: true });
-    } catch (err) {
-      setRemoving(false);
-      window.alert(getErrorMessage(err));
-    }
+    await endLink(student.linkId);
+    navigate('/supporter', { replace: true });
   }
 
   return (
-    <div className="space-y-4">
-      <Link to="/supporter" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-        <Icon name="back" className="h-4 w-4" /> Students
+    <VStack gap={4}>
+      <Link href="/supporter" type="inherit" weight="semibold" className="-my-2 self-start">
+        <span className="flex min-h-11 items-center gap-1">
+          <Icon name="back" className="h-5 w-5" /> Students
+        </span>
       </Link>
 
-      {status === 'loading' && (
-        <Card className="flex items-center justify-center gap-3 py-10 text-muted">
-          <Spinner className="h-5 w-5 text-accent" /> Loading…
-        </Card>
-      )}
-
-      {status === 'error' && (
-        <Card className="space-y-3 text-center">
-          {error?.response?.status === 404 ? (
-            <p className="text-ink-soft">This student isn&apos;t available. The link may have ended.</p>
+      {status !== 'ready' && (
+        <Card className="main-tile">
+          {status === 'loading' ? (
+            <p className="flex min-h-28 items-center justify-center gap-3 text-(--color-text-secondary)">
+              <Spinner className="h-5 w-5 text-(--color-icon-accent)" /> Loading…
+            </p>
+          ) : error?.response?.status === 404 ? (
+            <p>This student isn&apos;t available. The link may have ended.</p>
           ) : (
-            <>
-              <p className="text-ink-soft">{getErrorMessage(error)}</p>
-              <Button onClick={refresh}>Try again</Button>
-            </>
+            <VStack gap={3} hAlign="start">
+              <p>{getErrorMessage(error)}</p>
+              <Button variant="primary" onClick={refresh} label="Try again" />
+            </VStack>
           )}
         </Card>
       )}
@@ -112,50 +111,51 @@ export default function StudentOverviewPage() {
       {status === 'ready' && (
         <>
           {/* Always on top: who, what they're doing now, today, and the one thing you can DO (a boost). */}
-          <StudentHeader student={student} serverTime={data.serverTime} receivedAt={receivedAt} />
+          <StudentHeader name={student.name} />
           <TodayProgressCard student={student} serverTime={data.serverTime} receivedAt={receivedAt} />
           <BoostReplies key={student.studentId} replies={student.boosts?.replies} studentId={student.studentId} studentName={student.name} />
           {boostOpen ? (
-            <div className="space-y-2">
-              <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} />
-              <Button variant="ghost" className="w-full" onClick={() => setBoostOpen(false)}>
-                Close
-              </Button>
-            </div>
+            <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} onClose={() => setBoostOpen(false)} />
           ) : (
-            <Button variant="secondary" className="w-full" onClick={() => setBoostOpen(true)} data-testid="open-boost">
-              💪 Send {student.name} a boost
-            </Button>
+            <Button
+              variant="primary"
+              width="100%"
+              className={WRAPS}
+              onClick={() => setBoostOpen(true)}
+              data-testid="open-boost"
+              icon={<Icon name="bolt" className="h-5 w-5" />}
+              label={`Send ${student.name} a boost`}
+            />
           )}
 
           {/* The rest, split into tabs so the page isn't one endless scroll. Only the open tab is drawn (and polled). */}
           <PageTabs label="Sections" tabs={TABS} value={tab} onChange={setTab} idPrefix="student" />
-          <div id="student-panel" role="tabpanel" aria-labelledby={`student-tab-${tab}`} className="space-y-4" data-testid={`panel-${tab}`}>
+          {/* plain-tiles: the page has its main tile on top already, so the ones in here are white. */}
+          <div id="student-panel" role="tabpanel" aria-labelledby={`student-tab-${tab}`} className="plain-tiles flex flex-col gap-4" data-testid={`panel-${tab}`}>
             {tab === 'overview' && (
               <>
                 {pace && <ExamCountdownCard exams={exams} goalMinutes={student.dailyGoalMinutes} pace={pace} today={student.date} forSupporter />}
                 {week ? (
                   <WeekCard week={week} goalMinutes={student.dailyGoalMinutes} />
                 ) : (
-                  weekHistory.status === 'loading' && (
-                    <Card className="flex items-center justify-center gap-3 py-8 text-muted">
-                      <Spinner className="h-5 w-5 text-accent" /> Loading the week…
-                    </Card>
-                  )
+                  weekHistory.status === 'loading' && <TabStatus loadingText="Loading the week…" />
                 )}
                 <TelegramUpdatesCard linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} />
-                <p className="flex gap-2 px-1 text-sm text-muted">
-                  <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>
-                    You only see study time, subjects, goal progress, streak, exams, the calendar, revision topics, mock tests and syllabus, read-only. {student.name} shared their
-                    invite code with you, and you can stop following any time.
-                  </span>
+                <p className="text-sm text-(--color-text-secondary)">
+                  <Icon name="info" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />
+                  You only see study time, subjects, goal progress, streak, exams, the calendar, revision topics, mock tests and syllabus, read-only.{' '}
+                  {student.name} shared their invite code with you, and you can stop following any time.
                 </p>
-                <div className="text-center">
-                  <Button variant="ghost" onClick={stopFollowing} loading={removing}>
-                    Stop following {student.name}
-                  </Button>
-                </div>
+                <Button variant="ghost" width="100%" className={WRAPS} onClick={() => setStopping(true)} label={`Stop following ${student.name}`} />
+                {stopping && (
+                  <ConfirmPopup
+                    title={`Stop following ${student.name}?`}
+                    text="You'll need a new invite code to link again."
+                    confirmLabel="Stop following"
+                    onConfirm={stopFollowing}
+                    onClose={() => setStopping(false)}
+                  />
+                )}
               </>
             )}
             {tab === 'calendar' && (
@@ -168,6 +168,6 @@ export default function StudentOverviewPage() {
           </div>
         </>
       )}
-    </div>
+    </VStack>
   );
 }

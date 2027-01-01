@@ -1,11 +1,15 @@
 // Settings → "Focus timer": Pomodoro lengths and the sound. "Save" sends only what changed.
 // The lengths apply to the NEXT Pomodoro session (a running one keeps the lengths it started with).
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { IconButton } from '@astryxdesign/core/IconButton';
+import { Switch } from '@astryxdesign/core/Switch';
+import { VStack } from '@astryxdesign/core/VStack';
 import { updateSettings } from '../../api/settings.js';
 import { getFormErrors } from '../../api/client.js';
 import { playChime, unlockSound } from '../../utils/alerts.js';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
+import Icon from '../ui/Icon.jsx';
 
 const FIELDS = [
   { key: 'focusMinutes', label: 'Focus', unit: 'min', min: 5, max: 90, step: 5 },
@@ -16,21 +20,14 @@ const FIELDS = [
 
 function Stepper({ field, value, onChange }) {
   const set = (next) => onChange(Math.min(field.max, Math.max(field.min, next)));
-  const buttonClass = 'flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-lg font-bold text-ink disabled:opacity-40';
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm font-medium text-ink-soft">{field.label}</span>
-      <div className="flex items-center gap-2">
-        <button type="button" className={buttonClass} aria-label={`${field.label}: less`} disabled={value <= field.min} onClick={() => set(value - field.step)}>
-          −
-        </button>
-        <span className="w-20 text-center font-bold text-ink tabular-nums" aria-live="polite">
-          {value} {field.unit}
-        </span>
-        <button type="button" className={buttonClass} aria-label={`${field.label}: more`} disabled={value >= field.max} onClick={() => set(value + field.step)}>
-          +
-        </button>
-      </div>
+    <div className="flex items-center gap-2 py-2">
+      <span className="min-w-0 flex-1">{field.label}</span>
+      <IconButton label={`${field.label}: less`} isDisabled={value <= field.min} onClick={() => set(value - field.step)} icon={<Icon name="minus" className="h-5 w-5" />} />
+      <span className="w-19 text-center font-semibold tabular-nums" aria-live="polite">
+        {value} {field.unit}
+      </span>
+      <IconButton label={`${field.label}: more`} isDisabled={value >= field.max} onClick={() => set(value + field.step)} icon={<Icon name="plus" className="h-5 w-5" />} />
     </div>
   );
 }
@@ -56,7 +53,7 @@ export default function FocusTimerSettings({ settings, onSaved }) {
     setSaving(true);
     try {
       onSaved(await updateSettings(changes));
-      setMessage({ tone: 'success', text: 'Saved ✓ (used from your next Pomodoro session)' });
+      setMessage({ tone: 'success', text: 'Saved (used from your next Pomodoro session)' });
     } catch (err) {
       setMessage({ tone: 'error', text: getFormErrors(err).formError });
     } finally {
@@ -65,45 +62,28 @@ export default function FocusTimerSettings({ settings, onSaved }) {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="divide-y divide-line">
+    <VStack gap={3}>
+      <div className="divide-y divide-(--color-border) border-b border-(--color-border)">
         {FIELDS.map((field) => (
           <Stepper key={field.key} field={field} value={pomodoro[field.key]} onChange={(value) => setField(field.key, value)} />
         ))}
       </div>
-
-      <div className="flex items-center gap-3 border-t border-line pt-3">
-        <div className="flex-1">
-          <p id="sound-label" className="text-sm font-medium text-ink-soft">
-            Sound when a round or break ends
-          </p>
-          <button
-            type="button"
-            className="text-sm font-semibold text-accent"
-            onClick={() => {
-              unlockSound();
-              playChime('alert');
-            }}
-          >
-            ▶ Test sound
-          </button>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={soundEnabled}
-          aria-labelledby="sound-label"
-          onClick={() => setSoundEnabled((on) => !on)}
-          className={`relative h-8 w-14 shrink-0 rounded-full transition ${soundEnabled ? 'bg-brand' : 'bg-line'}`}
-        >
-          <span className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-surface shadow transition ${soundEnabled ? 'translate-x-6' : ''}`} />
-        </button>
+      <div>
+        <Switch label="Sound when a round or break ends" value={soundEnabled} onChange={setSoundEnabled} labelPosition="start" labelSpacing="spread" width="100%" />
+        <Button
+          size="sm"
+          variant="ghost"
+          className="-ml-3 text-(--color-text-accent)!"
+          icon={<Icon name="play" className="h-4 w-4" />}
+          label="Test sound"
+          onClick={() => {
+            unlockSound();
+            playChime('alert');
+          }}
+        />
       </div>
-
-      <Alert tone={message.tone}>{message.text}</Alert>
-      <Button className="w-full" loading={saving} disabled={!dirty} onClick={handleSave}>
-        Save
-      </Button>
-    </div>
+      <FormMessage {...message} />
+      <Button variant="primary" width="100%" isLoading={saving} isDisabled={!dirty} onClick={handleSave} label="Save" />
+    </VStack>
   );
 }

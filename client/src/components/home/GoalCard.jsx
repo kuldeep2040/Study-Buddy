@@ -1,9 +1,11 @@
-// "Daily goal" card: a ring showing today's time vs the goal, plus an encouraging line.
-// Kept compact so the Start button fits on the same phone screen.
+// Today's study time against the daily goal: the big number, an encouraging line and a bar that
+// fills up (live, while a session runs). Part of the study sheet on Home.
 // Wording is always positive (core principle: encourage, never shame).
+import { HStack } from '@astryxdesign/core/HStack';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { formatDuration } from '../../utils/format.js';
-import Card from '../ui/Card.jsx';
-import ProgressRing from '../ui/ProgressRing.jsx';
 
 function encouragement(progress) {
   if (progress >= 1) return 'Goal reached! Amazing work today. 🏆';
@@ -18,16 +20,27 @@ export default function GoalCard({ totalMinutes, goalMinutes }) {
   const left = Math.max(0, goalMinutes - totalMinutes);
 
   return (
-    <Card pad="p-4" className="flex items-center gap-4" data-testid="goal-card">
-      <ProgressRing value={progress} size={92} stroke={9} label="Daily goal progress">
-        <span className="text-lg leading-tight font-bold tracking-tight text-ink tabular-nums">{formatDuration(totalMinutes)}</span>
-        <span className="text-xs text-muted">of {formatDuration(goalMinutes)}</span>
-      </ProgressRing>
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Daily goal</p>
-        <p className="mt-0.5 leading-snug font-bold text-ink">{encouragement(progress)}</p>
-        {left > 0 && <p className="mt-1 text-sm font-semibold text-success">{formatDuration(left)} to go</p>}
-      </div>
-    </Card>
+    <VStack as="section" gap={3} aria-label="Daily goal" data-testid="goal-card">
+      <VStack gap={1}>
+        <HStack gap={2} vAlign="end" wrap="wrap">
+          <Text type="display-2" hasTabularNumbers>
+            {formatDuration(totalMinutes)}
+          </Text>
+          <Text type="large" color="secondary">
+            of {formatDuration(goalMinutes)}
+          </Text>
+        </HStack>
+        <Text as="p" display="block" textWrap="pretty">
+          {encouragement(progress)}
+        </Text>
+      </VStack>
+      <ProgressBar
+        label="Daily goal"
+        value={Math.min(totalMinutes, goalMinutes)}
+        max={goalMinutes || 1}
+        hasValueLabel={left > 0}
+        formatValueLabel={() => `${formatDuration(left)} to go`}
+      />
+    </VStack>
   );
 }

@@ -332,7 +332,7 @@ On Android a notification has two pictures:
 | `icon` | inside the notification, in colour | any picture: we use the app icon |
 | `badge` | tiny, in the **status bar** at the top | Android paints it in **one colour**, using only its **shape** (transparency) |
 
-We first used the app icon as the badge. It's a full square, so its shape is… a square, and phones showed a **white square**. Now the badge is `client/public/notification-badge.png` (96×96): the logo's open book + clock as a **white shape on transparent**. Its source is `notification-badge.svg`, rendered to PNG with headless Chrome. It's in `includeAssets`, so it's cached for offline use.
+We first used the app icon as the badge. It's a full square, so its shape is… a square, and phones showed a **white square**. Now the badge is `client/public/notification-badge.png` (96×96): the logo's ring + open book as a **white shape on transparent**. Its source is `notification-badge.svg`, rendered to PNG with headless Chrome. It's in `includeAssets`, so it's cached for offline use.
 
 ---
 

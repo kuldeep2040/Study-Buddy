@@ -1,14 +1,20 @@
-// Two big tappable cards: "I'm a student" / "I'm a supporter". Works like radio buttons.
+// "I'm a student" / "I'm a supporter": two cards to choose from. They work like radio buttons
+// (arrow keys too). `value` is '' until one is chosen.
+import { FieldStatus } from '@astryxdesign/core/FieldStatus';
+import { SelectableCard } from '@astryxdesign/core/SelectableCard';
+import { SelectableCardGroup } from '@astryxdesign/core/SelectableCardGroup';
+import Icon from './ui/Icon.jsx';
+
 const ROLE_OPTIONS = [
   {
     value: 'student',
-    emoji: '🎓',
+    icon: 'cap',
     title: "I'm a student",
     description: 'Track your study time, stay focused and see your progress.',
   },
   {
     value: 'supporter',
-    emoji: '🤝',
+    icon: 'heart',
     title: "I'm a supporter",
     description: 'Encourage a student. You get read-only updates they choose to share.',
   },
@@ -16,39 +22,27 @@ const ROLE_OPTIONS = [
 
 export default function RolePicker({ value, onChange, error }) {
   return (
-    <fieldset>
-      <legend className="mb-1.5 block text-sm font-medium text-ink-soft">Who are you?</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {ROLE_OPTIONS.map((option) => {
-          const selected = value === option.value;
-          return (
-            <label
-              key={option.value}
-              className={`flex cursor-pointer gap-3 rounded-2xl p-4 ring-2 transition ${
-                selected ? 'bg-brand-soft ring-accent' : 'bg-surface ring-line hover:ring-line'
-              }`}
-            >
-              {/* The real radio input is visually hidden but still works with keyboard + screen readers */}
-              <input
-                type="radio"
-                name="role"
-                value={option.value}
-                checked={selected}
-                onChange={() => onChange(option.value)}
-                className="sr-only"
-              />
-              <span className="text-2xl" aria-hidden="true">
-                {option.emoji}
-              </span>
-              <span>
-                <span className="block font-semibold text-ink">{option.title}</span>
-                <span className="block text-sm text-muted">{option.description}</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
-    </fieldset>
+    <div className="grid gap-2">
+      <SelectableCardGroup label="Who are you?" htmlName="role" orientation="vertical" value={value || null} onChange={onChange}>
+        {ROLE_OPTIONS.map((option) => (
+          <SelectableCard
+            key={option.value}
+            value={option.value}
+            label={option.title}
+            width="100%"
+            renderIndicator={() => null} // no extra circle: the blue ring shows the choice
+          >
+            <div className="flex gap-3">
+              <Icon name={option.icon} className="h-6 w-6 shrink-0 text-(--color-icon-accent)" />
+              <div className="min-w-0">
+                <p className="font-semibold">{option.title}</p>
+                <p className="text-sm text-(--color-text-secondary)">{option.description}</p>
+              </div>
+            </div>
+          </SelectableCard>
+        ))}
+      </SelectableCardGroup>
+      {error && <FieldStatus type="error" message={error} variant="detached" />}
+    </div>
   );
 }

@@ -11,19 +11,28 @@ export default defineConfig({
     // Makes the app installable on a phone ("Add to Home Screen").
     VitePWA({
       registerType: 'autoUpdate', // new versions install themselves on next visit
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'notification-badge.png'], // cached for offline use
+      includeAssets: [
+        // cached for offline use
+        'Logos/favicon.ico',
+        'Logos/studybuddy-icon.svg',
+        'Logos/apple-touch-icon.png',
+        'Logos/app/*.svg',
+        'notification-badge.png',
+        'fonts/*.woff2',
+      ],
       manifest: {
         name: 'Study Buddy',
         short_name: 'Study Buddy',
         description: 'Track your study time, stay focused, and keep improving.',
-        theme_color: '#12756a',
-        background_color: '#f5f3ee',
+        theme_color: '#ffffff',
+        background_color: '#f2f5f8',
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'Logos/app/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'Logos/studybuddy-icon-512.png', sizes: '512x512', type: 'image/png' },
+          // Full square, no round corners: Android cuts its own shape (circle, rounded square…) out of it.
+          { src: 'Logos/app/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

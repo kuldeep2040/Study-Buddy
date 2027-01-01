@@ -5,10 +5,12 @@ import { useEffect, useRef } from 'react';
 import { exitFullscreen } from '../../utils/fullscreen.js';
 import { keepAwake } from '../../utils/alerts.js';
 import { formatDuration } from '../../utils/format.js';
+import { IconButton } from '@astryxdesign/core/IconButton';
 import Icon from '../ui/Icon.jsx';
+import TimerDigits from './TimerDigits.jsx';
 import TimerControls from './TimerControls.jsx';
 
-const PHASE_COLOR = { 'break-over': 'text-highlight', break: 'text-highlight', paused: 'text-muted' };
+const PHASE_COLOR = { 'break-over': 'text-(--color-text-warning)', break: 'text-(--color-text-warning)', paused: 'text-(--color-text-secondary)' };
 
 export default function FullscreenTimer({ session, view, bigText, busy, onPause, onResume, onStop, onExit }) {
   const wasFullscreen = useRef(false);
@@ -36,34 +38,33 @@ export default function FullscreenTimer({ session, view, bigText, busy, onPause,
     <div
       role="dialog"
       aria-label="Full-screen timer"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-page px-6 py-[max(1.5rem,env(safe-area-inset-top))] landscape:flex-row landscape:gap-12"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-(--color-background-body) px-6 py-[max(1.5rem,env(safe-area-inset-top))] landscape:flex-row landscape:gap-12"
     >
-      <button
-        type="button"
+      <IconButton
+        className="absolute! top-[max(1rem,env(safe-area-inset-top))] right-4"
+        variant="secondary"
         onClick={onExit}
-        aria-label="Exit full screen"
-        className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 flex h-11 w-11 items-center justify-center rounded-full bg-surface-2 text-ink-soft"
-      >
-        <Icon name="shrink" className="h-5 w-5" />
-      </button>
+        label="Exit full screen"
+        icon={<Icon name="shrink" className="h-5 w-5" />}
+      />
 
       <div className="text-center">
-        <p className={`text-lg font-semibold ${PHASE_COLOR[view.phase] ?? 'text-accent'}`}>
+        <p className={`text-lg font-semibold ${PHASE_COLOR[view.phase] ?? 'text-(--color-text-accent)'}`}>
           {session.subject} · {view.label}
         </p>
         <p
-          className={`leading-none font-bold tracking-tight tabular-nums ${view.phase === 'paused' ? 'text-muted' : 'text-ink'} ${view.phase === 'break-over' ? 'animate-pulse' : ''}`}
+          className={`font-(family-name:--font-family-heading) leading-none font-bold tracking-[-0.03em] tabular-nums ${view.phase === 'paused' ? 'text-(--color-text-secondary)' : 'text-(--color-text-primary)'}`}
           style={{ fontSize: 'min(22vw, 38vh)' }}
           role="timer"
         >
-          {view.phase === 'break-over' ? '0:00' : bigText}
+          <TimerDigits text={view.phase === 'break-over' ? '0:00' : bigText} />
         </p>
         {view.progress !== null && (
-          <div className="mx-auto mt-4 h-2 w-full max-w-md rounded-full bg-surface-2" aria-hidden="true">
-            <div className={`h-2 rounded-full ${view.phase.startsWith('break') ? 'bg-highlight' : 'bg-accent'}`} style={{ width: `${Math.min(view.progress, 1) * 100}%` }} />
+          <div className="mx-auto mt-4 h-3 w-full max-w-md rounded-full bg-(--color-track)" aria-hidden="true">
+            <div className={`h-3 rounded-full ${view.phase.startsWith('break') ? 'bg-(--color-warning)' : 'bg-(--color-icon-accent)'}`} style={{ width: `${Math.min(view.progress, 1) * 100}%` }} />
           </div>
         )}
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 text-(--color-text-secondary)">
           {view.phase === 'break-over' ? `Break over! Ready for round ${view.nextRoundLabel}?` : `Studied ${formatDuration(view.studiedMs / 60000)} this session`}
         </p>
       </div>

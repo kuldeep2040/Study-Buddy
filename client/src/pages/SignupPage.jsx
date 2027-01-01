@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { useAuth } from '../hooks/useAuth.js';
 import { getFormErrors } from '../api/client.js';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
-import TextField from '../components/ui/TextField.jsx';
-import Button from '../components/ui/Button.jsx';
-import Alert from '../components/ui/Alert.jsx';
+import AuthLink from '../components/auth/AuthLink.jsx';
 import RolePicker from '../components/RolePicker.jsx';
+import FormMessage from '../components/ui/FormMessage.jsx';
+import Icon from '../components/ui/Icon.jsx';
+import PasswordField from '../components/ui/PasswordField.jsx';
 
 export default function SignupPage() {
   const { signup } = useAuth();
@@ -48,6 +52,15 @@ export default function SignupPage() {
     }
   }
 
+  // What every box below needs: its value, and what to do when it changes.
+  const field = (name) => ({
+    htmlName: name,
+    value: form[name],
+    onChange: (value) => setField(name, value),
+    required: true,
+  });
+  const status = (name) => (fieldErrors[name] ? { type: 'error', message: fieldErrors[name] } : undefined);
+
   return (
     <AuthLayout
       title="Create your account"
@@ -55,68 +68,53 @@ export default function SignupPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-accent hover:underline">
-            Log in
-          </Link>
+          <AuthLink to="/login">Log in</AuthLink>
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Alert tone="error">{error}</Alert>
-        <RolePicker value={form.role} onChange={(role) => setField('role', role)} error={fieldErrors.role} />
-        <TextField
-          label="Your name"
-          name="name"
-          autoComplete="name"
-          value={form.name}
-          onChange={(e) => setField('name', e.target.value)}
-          error={fieldErrors.name}
-          maxLength={50}
-          required
-        />
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          value={form.email}
-          onChange={(e) => setField('email', e.target.value)}
-          error={fieldErrors.email}
-          required
-        />
-        <TextField
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          hint="At least 8 characters."
-          value={form.password}
-          onChange={(e) => setField('password', e.target.value)}
-          error={fieldErrors.password}
-          maxLength={72}
-          required
-        />
-        <TextField
-          label="Confirm password"
-          name="confirmPassword"
-          type="password"
-          autoComplete="new-password"
-          hint="Type the same password again."
-          value={form.confirmPassword}
-          onChange={(e) => setField('confirmPassword', e.target.value)}
-          error={fieldErrors.confirmPassword}
-          maxLength={72}
-          required
-        />
-        {form.role === 'student' && (
-          <Alert tone="info">
-            🔒 Your data is private. Nobody can see it unless <strong>you</strong> share an invite code with them.
-          </Alert>
-        )}
-        <Button type="submit" size="lg" loading={submitting} className="w-full">
-          Create account
-        </Button>
+      <form onSubmit={handleSubmit} noValidate>
+        <VStack gap={4}>
+          <FormMessage text={error} />
+          <RolePicker value={form.role} onChange={(role) => setField('role', role)} error={fieldErrors.role} />
+          <TextInput label="Your name" autoComplete="name" maxLength={50} status={status('name')} {...field('name')} />
+          <TextInput
+            label="Email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            status={status('email')}
+            {...field('email')}
+          />
+          <PasswordField
+            label="Password"
+            autoComplete="new-password"
+            hint="At least 8 characters."
+            maxLength={72}
+            error={fieldErrors.password}
+            {...field('password')}
+          />
+          <PasswordField
+            label="Confirm password"
+            autoComplete="new-password"
+            hint="Type the same password again."
+            maxLength={72}
+            error={fieldErrors.confirmPassword}
+            {...field('confirmPassword')}
+          />
+          {form.role === 'student' && (
+            <Banner
+              role="status"
+              status="info"
+              icon={<Icon name="lock" className="h-5 w-5" />}
+              title={
+                <>
+                  Your data is private. Nobody can see it unless <strong>you</strong> share an invite code with them.
+                </>
+              }
+            />
+          )}
+          <Button type="submit" variant="primary" size="lg" width="100%" isLoading={submitting} label="Create account" />
+        </VStack>
       </form>
     </AuthLayout>
   );

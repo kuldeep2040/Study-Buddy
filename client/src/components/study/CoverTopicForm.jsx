@@ -2,6 +2,10 @@
 // of the subject's syllabus, or type anything else. Each topic added here gets revisions 1, 3, 7 and
 // 21 days after this session's day. Several topics can be added one by one.
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { StackItem } from '@astryxdesign/core/Stack';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getErrorMessage } from '../../api/client.js';
 import { friendlyDay } from '../../utils/format.js';
 import { useTopicList } from '../../hooks/useTopicList.js';
@@ -31,42 +35,41 @@ export default function CoverTopicForm({ session }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 border-t border-line pt-3" data-testid="cover-topic">
-      <label htmlFor="cover-topic-input" className="text-sm font-semibold text-ink">
-        What did you cover?
-      </label>
-      <p className="text-xs text-muted">Optional. We&apos;ll plan revisions for it.</p>
-      <div className="mt-1.5 empty:hidden">
+    <form onSubmit={submit} className="border-t border-(--color-border) pt-4" data-testid="cover-topic">
+      <VStack gap={2}>
+        <div>
+          <label htmlFor="cover-topic-input" className="font-semibold">
+            What did you cover?
+          </label>
+          <p className="text-sm text-(--color-text-secondary)">Optional. We&apos;ll plan revisions for it.</p>
+        </div>
         <SyllabusPicks
           subject={session.subject}
           topics={data?.topics ?? null}
           onAdd={(pick) => addTopic({ ...pick, sessionId: session.id })}
           onRemove={deleteTopic}
         />
-      </div>
-      <div className="mt-1.5 flex gap-2">
-        <input
-          id="cover-topic-input"
-          value={name}
-          maxLength={80}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={added.length ? 'Another topic?' : 'e.g. Rotational motion'}
-          className="block min-h-11 w-full min-w-0 rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-brand-line focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={saving || !name.trim()}
-          className="min-h-11 shrink-0 rounded-2xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-strong disabled:opacity-60"
-        >
-          {saving ? 'Adding…' : 'Add'}
-        </button>
-      </div>
-      {error && <p className="mt-1.5 text-sm text-danger" role="alert">{error}</p>}
-      {added.map((topic) => (
-        <p key={topic.id} className="mt-1.5 text-sm text-success" role="status">
-          ✓ “{topic.name}” added. First revision {friendlyDay(topic.next.dueDate)}.
-        </p>
-      ))}
+        <div className="flex gap-2">
+          <StackItem size="fill">
+            <TextInput
+              id="cover-topic-input"
+              label="What did you cover?"
+              isLabelHidden
+              value={name}
+              maxLength={80}
+              onChange={setName}
+              placeholder={added.length ? 'Another topic?' : 'e.g. Rotational motion'}
+            />
+          </StackItem>
+          <Button type="submit" isDisabled={saving || !name.trim()} label={saving ? 'Adding…' : 'Add'} />
+        </div>
+        {error && <p className="text-sm text-(--color-text-error)" role="alert">{error}</p>}
+        {added.map((topic) => (
+          <p key={topic.id} className="text-sm text-(--color-text-success)" role="status">
+            ✓ “{topic.name}” added. First revision {friendlyDay(topic.next.dueDate)}.
+          </p>
+        ))}
+      </VStack>
     </form>
   );
 }

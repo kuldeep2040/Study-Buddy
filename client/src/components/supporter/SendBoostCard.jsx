@@ -1,18 +1,21 @@
 // "Send a boost": the supporter picks a ready-made message or writes their own (max 120 chars).
-// It shows up on the student's Home screen. Limit: BOOST_DAILY_LIMIT per day per student.
+// `onClose` folds the card away again. It shows up on the student's Home screen. Limit: BOOST_DAILY_LIMIT per day per student.
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { sendBoost } from '../../api/supporter.js';
 import { getErrorMessage } from '../../api/client.js';
 import { BOOST_PRESETS, BOOST_MAX_LENGTH } from '../../utils/boostPresets.js';
 import { todayIst } from '../../utils/format.js';
-import Card from '../ui/Card.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
-import TextField from '../ui/TextField.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
+import Icon from '../ui/Icon.jsx';
 
 const CUSTOM = 'custom';
 
-export default function SendBoostCard({ studentId, studentName, boosts = { sentToday: 0, dailyLimit: 10 }, onSent }) {
+export default function SendBoostCard({ studentId, studentName, boosts = { sentToday: 0, dailyLimit: 10 }, onSent, onClose }) {
   const [choice, setChoice] = useState(null); // a preset key, CUSTOM, or null
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -55,64 +58,62 @@ export default function SendBoostCard({ studentId, studentName, boosts = { sentT
     }
   }
 
-  const chip = (key, label) => (
-    <button
+  const chip = (key, label, icon) => (
+    <Button
       key={key}
-      type="button"
+      size="sm"
+      variant={choice === key ? 'chip-on' : 'chip'}
       aria-pressed={choice === key}
-      disabled={limitReached}
+      isDisabled={limitReached}
       onClick={() => pick(key)}
-      className={`min-h-11 rounded-full px-3.5 text-sm font-semibold ring-1 transition disabled:opacity-50 ${
-        choice === key ? 'bg-brand text-white ring-brand' : 'text-ink-soft ring-line hover:bg-surface-2'
-      }`}
-    >
-      {label}
-    </button>
+      icon={icon}
+      label={label}
+    />
   );
 
   return (
-    <Card as="form" onSubmit={send} data-testid="send-boost-card">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-ink">Send a boost</h2>
-        <span className="text-xs font-semibold text-muted" data-testid="boosts-left">
-          {remaining} left today
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-muted">A quick note of encouragement. {studentName} sees it on their Home screen and can reply.</p>
+    <Card data-testid="send-boost-card">
+      <form onSubmit={send}>
+        <VStack gap={4}>
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <Heading level={2}>Send a boost</Heading>
+              <span className="shrink-0 text-sm text-(--color-text-secondary)" data-testid="boosts-left">
+                {remaining} left today
+              </span>
+            </div>
+            <p className="text-(--color-text-secondary)">A quick note of encouragement. {studentName} sees it on their Home screen and can reply.</p>
+          </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {Object.entries(BOOST_PRESETS).map(([key, label]) => chip(key, label))}
-        {chip(CUSTOM, '✍️ Write your own')}
-      </div>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(BOOST_PRESETS).map(([key, label]) => chip(key, label))}
+            {chip(CUSTOM, 'Write your own', <Icon name="pencil" className="h-5 w-5" />)}
+          </div>
 
-      {choice === CUSTOM && (
-        <TextField
-          className="mt-3"
-          label="Your message"
-          value={text}
-          maxLength={BOOST_MAX_LENGTH}
-          placeholder="e.g. All the best for the mock test!"
-          hint={`${text.length}/${BOOST_MAX_LENGTH}`}
-          onChange={(event) => setText(event.target.value)}
-          autoFocus
-        />
-      )}
+          {choice === CUSTOM && (
+            <TextInput
+              label="Your message"
+              description={`${text.length}/${BOOST_MAX_LENGTH}`}
+              value={text}
+              maxLength={BOOST_MAX_LENGTH}
+              placeholder="e.g. All the best for the mock test!"
+              onChange={setText}
+              hasAutoFocus
+            />
+          )}
 
-      <Alert tone="error" className="mt-3">
-        {error}
-      </Alert>
-      {sent && (
-        <Alert tone="success" className="mt-3">
-          Sent “{sent.text}” 💪 {studentName} will see it in the app.
-        </Alert>
-      )}
-      {limitReached && !error && (
-        <p className="mt-3 text-sm text-muted">You&apos;ve sent {boosts.dailyLimit} boosts today. You can send more tomorrow 🙂</p>
-      )}
+          <FormMessage text={error} />
+          <FormMessage tone="success" text={sent && `Sent “${sent.text}” 💪 ${studentName} will see it in the app.`} />
+          {limitReached && !error && (
+            <p className="text-(--color-text-secondary)">You&apos;ve sent {boosts.dailyLimit} boosts today. You can send more tomorrow 🙂</p>
+          )}
 
-      <Button type="submit" className="mt-3 w-full" loading={sending} disabled={!canSend}>
-        Send to {studentName}
-      </Button>
+          <div className="flex gap-2">
+            <Button type="submit" variant="primary" className="min-w-0 flex-1 h-auto! min-h-11 py-2! [&_span]:whitespace-normal!" isLoading={sending} isDisabled={!canSend} label={`Send to ${studentName}`} />
+            <Button onClick={onClose} label="Close" />
+          </div>
+        </VStack>
+      </form>
     </Card>
   );
 }

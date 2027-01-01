@@ -3,12 +3,15 @@
 // phones open the Telegram app; browsers block windows opened after a network request).
 // See TelegramOpenOptions for the tg:// link + fallbacks (some ISPs block t.me).
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { VStack } from '@astryxdesign/core/VStack';
 import { connectTelegram, disconnectTelegram } from '../../api/supporter.js';
 import { getErrorMessage } from '../../api/client.js';
-import Button from '../ui/Button.jsx';
+import Icon from '../ui/Icon.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
 import TelegramOpenOptions from './TelegramOpenOptions.jsx';
 
-export default function TelegramConnect({ linkId, connected, onChange }) {
+export default function TelegramConnect({ linkId, connected, onChange, variant }) {
   const [deepLink, setDeepLink] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -28,10 +31,12 @@ export default function TelegramConnect({ linkId, connected, onChange }) {
   if (connected) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-success">✅ Telegram connected</p>
+        <p className="flex items-center gap-1.5 font-semibold text-(--color-text-success)">
+          <Icon name="check" className="h-5 w-5" /> Telegram connected
+        </p>
         <Button
           variant="ghost"
-          loading={busy}
+          isLoading={busy}
           onClick={() =>
             run(async () => {
               await disconnectTelegram(linkId);
@@ -39,21 +44,24 @@ export default function TelegramConnect({ linkId, connected, onChange }) {
               onChange?.();
             })
           }
-        >
-          Disconnect
-        </Button>
-        {error && <p className="w-full text-sm text-danger">{error}</p>}
+          label="Disconnect"
+        />
+        {error && (
+          <div className="w-full">
+            <FormMessage text={error} />
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="space-y-2">
+    <VStack gap={3}>
       {deepLink ? (
         <>
           <TelegramOpenOptions deepLink={deepLink} />
           {import.meta.env.DEV && (
-            <p className="text-xs text-warn-ink">
+            <p className="text-sm text-(--color-text-warning)">
               Dev note: Telegram can only reach Study Buddy once it&apos;s deployed online, so this won&apos;t connect on
               localhost.
             </p>
@@ -61,14 +69,14 @@ export default function TelegramConnect({ linkId, connected, onChange }) {
         </>
       ) : (
         <Button
-          className="w-full"
-          loading={busy}
+          variant={variant} // blue in the first-time setup; white on the student page, where the boost button is the blue one
+          width="100%"
+          isLoading={busy}
           onClick={() => run(async () => setDeepLink((await connectTelegram(linkId)).deepLink))}
-        >
-          Connect Telegram
-        </Button>
+          label="Connect Telegram"
+        />
       )}
-      {error && <p className="text-sm text-danger">{error}</p>}
-    </div>
+      <FormMessage text={error} />
+    </VStack>
   );
 }

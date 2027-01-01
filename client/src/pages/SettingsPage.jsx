@@ -1,8 +1,14 @@
-// Student settings. "Your supporters" is always visible (transparency); everything else is a
-// collapsible section with a one-line summary, so the page stays short. Log out is in the top bar.
+// Student settings. "Your supporters" is always visible (transparency); everything else is a row that
+// opens, with a short summary, so the page stays short. Three cards: supporters · studying · this app. Log out is in the top bar.
 // Links re-check every 15s, so a newly linked supporter appears here by itself.
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { listMyLinks } from '../api/links.js';
 import { getSettings } from '../api/settings.js';
 import { getErrorMessage } from '../api/client.js';
@@ -13,10 +19,8 @@ import { useAuth } from '../hooks/useAuth.js';
 import { PUSH_SUMMARY, usePushNotifications } from '../hooks/usePushNotifications.js';
 import { daysUntil, formatDuration, todayIst } from '../utils/format.js';
 import { prettyCode } from '../utils/share.js';
-import Card from '../components/ui/Card.jsx';
-import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
-import CollapsibleCard from '../components/ui/CollapsibleCard.jsx';
+import SettingsSection, { SettingsGroup } from '../components/settings/SettingsSection.jsx';
 import LinkNotices from '../components/links/LinkNotices.jsx';
 import LinkedSupportersList from '../components/settings/LinkedSupportersList.jsx';
 import InviteCodeCard from '../components/settings/InviteCodeCard.jsx';
@@ -85,26 +89,32 @@ export default function SettingsPage() {
     if (autoCreateInvite && ready) markAutoInvited(location.key);
   }, [autoCreateInvite, ready, location.key]);
 
-  if (links.status === 'loading' || settings.status === 'loading') {
+  if (!ready) {
+    const failed = links.status === 'error' || settings.status === 'error';
     return (
-      <Card className="flex items-center justify-center gap-3 py-10 text-muted">
-        <Spinner className="h-5 w-5 text-accent" /> Loading…
-      </Card>
-    );
-  }
-  if (links.status === 'error' || settings.status === 'error') {
-    return (
-      <Card className="space-y-3 text-center">
-        <p className="text-ink-soft">{getErrorMessage(links.error || settings.error)}</p>
-        <Button
-          onClick={() => {
-            links.refresh();
-            settings.refresh();
-          }}
-        >
-          Try again
-        </Button>
-      </Card>
+      <VStack gap={4}>
+        <Heading level={1}>Settings</Heading>
+        <Card className="main-tile">
+          {failed ? (
+            <VStack gap={3} hAlign="start">
+              <Text>{getErrorMessage(links.error || settings.error)}</Text>
+              <Button
+                variant="primary"
+                label="Try again"
+                onClick={() => {
+                  links.refresh();
+                  settings.refresh();
+                }}
+              />
+            </VStack>
+          ) : (
+            <HStack gap={3} vAlign="center" hAlign="center" minHeight={120}>
+              <Spinner className="h-5 w-5 text-(--color-icon-accent)" />
+              <Text color="secondary">Loading…</Text>
+            </HStack>
+          )}
+        </Card>
+      </VStack>
     );
   }
 
@@ -112,8 +122,8 @@ export default function SettingsPage() {
   const subjects = subjectsState.subjects ?? [];
 
   return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-bold tracking-tight text-ink">Settings</h1>
+    <VStack gap={4}>
+      <Heading level={1}>Settings</Heading>
 
       <LinkNotices
         role="student"
@@ -122,66 +132,75 @@ export default function SettingsPage() {
       />
       <LinkedSupportersList supporters={supporters} />
 
-      <CollapsibleCard
-        id="invite"
-        key={`invite-${location.key}`} // a fresh visit from the menu re-opens it, even if you were already here
-        className="scroll-mt-20"
-        title="Invite a supporter"
-        summary={pendingInvite ? `Code ${prettyCode(pendingInvite.code)} is ready to share` : 'Create a one-time code'}
-        defaultOpen={supporters.length === 0 || openInvite}
-      >
-        <p className="mb-3 text-sm text-muted">
-          They sign up as a <strong>supporter</strong> and enter your code. They&apos;re linked right away.
-        </p>
-        <InviteCodeCard
-          pendingInvite={pendingInvite}
-          examName={settings.data.examName}
-          onInviteChange={(invite) => links.setData((d) => ({ ...d, pendingInvite: invite }))}
-          autoCreate={autoCreateInvite}
-        />
-      </CollapsibleCard>
+      <SettingsGroup>
+        <SettingsSection
+          id="invite"
+          key={`invite-${location.key}`} // a fresh visit from the menu re-opens it, even if you were already here
+          className="scroll-mt-20"
+          icon="invite"
+          title="Invite a supporter"
+          summary={pendingInvite ? `Code ${prettyCode(pendingInvite.code)} is ready to share` : 'Create a one-time code'}
+          defaultOpen={supporters.length === 0 || openInvite}
+        >
+          <VStack gap={3}>
+            <p className="text-sm text-(--color-text-secondary)">
+              They sign up as a <strong className="font-semibold">supporter</strong> and enter your code. They&apos;re linked right away.
+            </p>
+            <InviteCodeCard
+              pendingInvite={pendingInvite}
+              examName={settings.data.examName}
+              onInviteChange={(invite) => links.setData((d) => ({ ...d, pendingInvite: invite }))}
+              autoCreate={autoCreateInvite}
+            />
+          </VStack>
+        </SettingsSection>
 
-      <CollapsibleCard title="What your supporters can see" summary="Study time, goal progress, streak, exams, calendar, history, revision topics, mock tests and syllabus · read-only · they can send you boosts">
-        <SharingInfo />
-      </CollapsibleCard>
+        <SettingsSection icon="eye" title="What your supporters can see" summary="Study time, goal progress, streak, exams, calendar, history, revision topics, mock tests and syllabus · read-only · they can send you boosts">
+          <SharingInfo />
+        </SettingsSection>
+      </SettingsGroup>
 
-      <CollapsibleCard title="Exams & daily goal" summary={examSummary(settings.data, examsState.exams)} defaultOpen={location.state?.open === 'exams'}>
-        <ExamList examsState={examsState} />
-        <div className="mt-4 border-t border-line pt-4">
-          <DailyGoalSettings settings={settings.data} onSaved={settings.setData} />
-        </div>
-      </CollapsibleCard>
+      <SettingsGroup>
+        <SettingsSection icon="flag" title="Exams & daily goal" summary={examSummary(settings.data, examsState.exams)} defaultOpen={location.state?.open === 'exams'}>
+          <ExamList examsState={examsState} />
+          <div className="mt-5 border-t border-(--color-border) pt-4">
+            <DailyGoalSettings settings={settings.data} onSaved={settings.setData} />
+          </div>
+        </SettingsSection>
 
-      <CollapsibleCard
-        title="Focus timer (Pomodoro)"
-        summary={`${settings.data.pomodoro.focusMinutes} / ${settings.data.pomodoro.shortBreakMinutes} / ${settings.data.pomodoro.longBreakMinutes} min · long break every ${settings.data.pomodoro.roundsBeforeLongBreak} rounds · sound ${settings.data.soundEnabled ? 'on' : 'off'}`}
-      >
-        <FocusTimerSettings settings={settings.data} onSaved={settings.setData} />
-      </CollapsibleCard>
+        <SettingsSection
+          icon="clock"
+          title="Focus timer (Pomodoro)"
+          summary={`${settings.data.pomodoro.focusMinutes} / ${settings.data.pomodoro.shortBreakMinutes} / ${settings.data.pomodoro.longBreakMinutes} min · long break every ${settings.data.pomodoro.roundsBeforeLongBreak} rounds · sound ${settings.data.soundEnabled ? 'on' : 'off'}`}
+        >
+          <FocusTimerSettings settings={settings.data} onSaved={settings.setData} />
+        </SettingsSection>
 
-      <CollapsibleCard title="Notifications" summary={PUSH_SUMMARY[push.status]}>
-        <NotificationSettings push={push} settings={settings.data} onSaved={settings.setData} />
-      </CollapsibleCard>
+        <SettingsSection icon="bell" title="Notifications" summary={PUSH_SUMMARY[push.status]}>
+          <NotificationSettings push={push} settings={settings.data} onSaved={settings.setData} />
+        </SettingsSection>
 
-      <CollapsibleCard title="Study rules" summary={`Require a supporter before studying: ${settings.data.requireSupporterBeforeStudy ? 'on' : 'off'}`}>
-        <StudyRulesSettings settings={settings.data} onSaved={settings.setData} />
-      </CollapsibleCard>
+        <SettingsSection icon="lock" title="Study rules" summary={`Require a supporter before studying: ${settings.data.requireSupporterBeforeStudy ? 'on' : 'off'}`}>
+          <StudyRulesSettings settings={settings.data} onSaved={settings.setData} />
+        </SettingsSection>
 
-      {/* A DSA-only student has no subject editor: their topics are the DSA patterns (owner, 2026-12-20). */}
-      {/* Shown once loaded, so it doesn't flash up for a DSA student and vanish. */}
-      {subjectsState.status === 'ready' && !subjectsState.topicsOnly && (
-      <CollapsibleCard title="Your subjects" summary={`${subjects.length} · ${subjects.map((s) => s.name).join(', ')}`}>
-        <SubjectEditor subjectsState={subjectsState} />
-      </CollapsibleCard>
-      )}
+        {/* A DSA-only student has no subject editor: their topics are the DSA patterns (owner, 2026-12-20). */}
+        {/* Shown once loaded, so it doesn't flash up for a DSA student and vanish. */}
+        {subjectsState.status === 'ready' && !subjectsState.topicsOnly && (
+          <SettingsSection icon="syllabus" title="Your subjects" summary={`${subjects.length} · ${subjects.map((s) => s.name).join(', ')}`}>
+            <SubjectEditor subjectsState={subjectsState} />
+          </SettingsSection>
+        )}
+      </SettingsGroup>
 
-      <CollapsibleCard title="Appearance" summary={THEME_LABEL[preference]}>
-        <AppearanceSettings />
-      </CollapsibleCard>
-
-      <CollapsibleCard title="Account" summary={`${user?.email ?? ''} · Change password`}>
-        <ChangePasswordForm email={user?.email} />
-      </CollapsibleCard>
-    </div>
+      <SettingsGroup>
+        <SettingsSection icon="sun" title="Appearance" summary={THEME_LABEL[preference]}>
+          <AppearanceSettings />
+        </SettingsSection>
+        <SettingsSection icon="person" title="Account" summary={`${user?.email ?? ''}\u00a0· Change password`}>
+          <ChangePasswordForm email={user?.email} />
+        </SettingsSection>
+      </SettingsGroup>
+    </VStack>
   );
 }

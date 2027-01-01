@@ -1,10 +1,16 @@
-// The frame around every logged-in page: a slim top bar (logo · light/dark · profile menu),
+// The frame around every logged-in page: a slim top bar (logo · boosts (students) · light/dark · profile menu),
 // the page content, and a bottom tab bar (like a phone app).
+import { Fragment, Suspense, useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import BoostsProvider from '../../context/BoostsProvider.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import BoostBell from '../boosts/BoostBell.jsx';
 import Icon from '../ui/Icon.jsx';
+import Logo from './Logo.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
+import Spinner from '../ui/Spinner.jsx';
+import { preloadPages } from '../../utils/lazyPage.js';
 
 const TABS_BY_ROLE = {
   student: [
@@ -25,51 +31,66 @@ export default function AppLayout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const tabs = TABS_BY_ROLE[user.role] ?? [];
+  const isStudent = user.role === 'student';
+  const Frame = isStudent ? BoostsProvider : Fragment; // boosts can arrive on any student page
+
+  useEffect(() => preloadPages(user.role), [user.role]); // so the other tabs open at once
 
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line/70 bg-page/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-4">
-          <Link to={tabs[0]?.to ?? '/'} className="flex items-center gap-2">
-            <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg" />
-            <span className="font-bold tracking-tight text-ink">Study Buddy</span>
-          </Link>
-          <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle />
-            <ProfileMenu />
+    <Frame>
+      <div className="paper min-h-dvh">
+        <header className="sticky top-0 z-20 border-b border-(--color-border) bg-(--color-background-surface) pt-[env(safe-area-inset-top)]">
+          <div className="mx-auto flex h-14 max-w-xl items-center gap-1 px-4">
+            <Link to={tabs[0]?.to ?? '/'} className="-ml-0.5 flex min-h-11 items-center rounded-lg">
+              <Logo className="h-9 w-auto max-w-none" />
+            </Link>
+            <div className="-mr-1 ml-auto flex items-center">
+              {isStudent && <BoostBell />}
+              <ThemeToggle />
+              <ProfileMenu />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* pb-28 leaves room so the last card isn't hidden behind the tab bar */}
-      <main className="mx-auto max-w-xl px-4 pt-4 pb-28">
-        <Outlet />
-      </main>
+        {/* pb-28 leaves room so the last card isn't hidden behind the tab bar */}
+        <main className="mx-auto max-w-xl px-4 pt-4 pb-28">
+          {/* While a page is being fetched, the bars stay and only this part waits. */}
+          <Suspense
+            fallback={
+              <div role="status" aria-label="Loading" className="flex justify-center py-24 text-(--color-icon-accent)">
+                <Spinner />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        </main>
 
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
-      >
-        <ul className="mx-auto flex max-w-xl">
-          {tabs.map((tab) => (
-            <li key={tab.to} className="flex-1">
-              <NavLink
-                to={tab.to}
-                end={tab.end}
-                className={({ isActive }) => {
-                  const active = isActive || (tab.alsoActiveFor && pathname.startsWith(tab.alsoActiveFor));
-                  return `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition ${
-                    active ? 'text-accent' : 'text-muted hover:text-ink'
-                  }`;
-                }}
-              >
-                <Icon name={tab.icon} className="h-5 w-5" />
-                {tab.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-(--color-border) bg-(--color-background-surface) pb-[env(safe-area-inset-bottom)]"
+        >
+          <ul className="mx-auto flex max-w-xl">
+            {tabs.map((tab) => (
+              <li key={tab.to} className="flex-1">
+                <NavLink
+                  to={tab.to}
+                  end={tab.end}
+                  className={({ isActive }) => {
+                    const active = isActive || (tab.alsoActiveFor && pathname.startsWith(tab.alsoActiveFor));
+                    return `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors focus-visible:-outline-offset-4 ${
+                      active ? 'text-(--color-text-accent)' : 'text-(--color-text-secondary) hover:text-(--color-text-primary)'
+                    }`;
+                  }}
+                >
+                  <Icon name={tab.icon} className="h-5 w-5" />
+                  {tab.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </Frame>
   );
 }
