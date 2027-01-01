@@ -1,55 +1,72 @@
-// Supporter view "TODAY" card: live total vs the student's daily goal, progress bar, last session.
+// The main tile of a student's page: what they're doing right now, today's
+// live total vs their daily goal, the streak and their last session.
+import { Card } from '@astryxdesign/core/Card';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { useLiveStudentStats } from '../../hooks/useLiveStudentStats.js';
 import { formatDuration, formatTime } from '../../utils/format.js';
 import { subjectColor } from '../../utils/subjectColors.js';
 import { liveStreak } from '../../utils/streak.js';
-import Card from '../ui/Card.jsx';
 import StreakChip from '../home/StreakChip.jsx';
+import LiveStatusText from './LiveStatusText.jsx';
 
 export default function TodayProgressCard({ student, serverTime, receivedAt }) {
-  const { totalMinutes } = useLiveStudentStats(student, serverTime, receivedAt);
+  const { view, totalMinutes } = useLiveStudentStats(student, serverTime, receivedAt);
   const goal = student.dailyGoalMinutes;
-  const progress = goal ? Math.min(totalMinutes / goal, 1) : 0;
   const left = Math.max(0, goal - totalMinutes);
   const last = student.lastSession;
   const streak = liveStreak(student.streak, totalMinutes);
 
   return (
-    <Card data-testid="today-progress">
-      <p className="text-xs font-semibold tracking-wider text-muted uppercase">Today</p>
-      <p className="mt-1">
-        <span className="text-3xl font-bold tracking-tight text-ink tabular-nums">{formatDuration(totalMinutes)}</span>
-        {goal > 0 && <span className="ml-2 text-sm text-muted">of {formatDuration(goal)} goal</span>}
-      </p>
-
-      {goal > 0 && (
-        <>
-          <div className="mt-3 h-2 rounded-full bg-surface-2" role="progressbar" aria-label="Daily goal progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-            <div className="h-2 rounded-full bg-accent transition-[width] duration-700" style={{ width: `${progress * 100}%` }} />
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-success">{left > 0 ? `${formatDuration(left)} to go` : 'Goal reached today! 🏆'}</p>
-            <StreakChip streak={streak} forSupporter />
-          </div>
-        </>
-      )}
-
-      <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
-        {last ? (
+    <Card className="main-tile" data-testid="today-progress">
+      <VStack gap={3}>
+        <LiveStatusText subject={student.activeSession?.subject} view={view} />
+        <div>
+          <p className="text-(--color-text-secondary)">Today</p>
+          <p className="flex flex-wrap items-baseline gap-x-2.5">
+            <Text type="display-2" hasTabularNumbers>
+              {formatDuration(totalMinutes)}
+            </Text>
+            {goal > 0 && <span className="text-base text-(--color-text-secondary)">of {formatDuration(goal)} goal</span>}
+          </p>
+        </div>
+        {goal > 0 && (
           <>
-            <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: subjectColor(last.subject) }} aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted">Last session</p>
-              <p className="truncate font-semibold text-ink">
-                {last.subject} · {formatTime(last.startTime)} – {formatTime(last.endTime)}
-              </p>
+            <ProgressBar
+              label="Daily goal"
+              value={Math.min(totalMinutes, goal)}
+              max={goal}
+              hasValueLabel={left > 0}
+              formatValueLabel={() => `${formatDuration(left)} to go`}
+            />
+            {left <= 0 && <p className="font-semibold">Goal reached today! 🏆</p>}
+            <div>
+              <StreakChip streak={streak} forSupporter />
             </div>
-            <span className="font-bold text-ink tabular-nums">{formatDuration(last.durationMinutes)}</span>
           </>
-        ) : (
-          <p className="text-sm text-muted">No finished sessions yet today.</p>
         )}
-      </div>
+
+        <div className="border-t border-(--color-text-primary)/15 pt-3">
+          {last ? (
+            <>
+              <p className="text-sm text-(--color-text-secondary)">Last session</p>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0">
+                  <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: subjectColor(last.subject) }} aria-hidden="true" />
+                  <span className="font-semibold wrap-break-word">{last.subject}</span>{' '}
+                  <span className="whitespace-nowrap text-(--color-text-secondary)">
+                    · {formatTime(last.startTime)} – {formatTime(last.endTime)}
+                  </span>
+                </p>
+                <span className="shrink-0 font-semibold tabular-nums">{formatDuration(last.durationMinutes)}</span>
+              </div>
+            </>
+          ) : (
+            <p className="text-(--color-text-secondary)">No finished sessions yet today.</p>
+          )}
+        </div>
+      </VStack>
     </Card>
   );
 }

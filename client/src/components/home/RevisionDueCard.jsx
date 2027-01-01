@@ -1,6 +1,9 @@
-// Home: "📚 3 topics to revise today" → opens the Revise tab. Hidden when nothing is due
+// Home: "3 topics to revise today" → opens the Revise tab. Hidden when nothing is due
 // (and while loading / on errors: it's a reminder, not essential).
-import { Link } from 'react-router-dom';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
+import { HStack } from '@astryxdesign/core/HStack';
+import { StackItem } from '@astryxdesign/core/Stack';
+import { Text } from '@astryxdesign/core/Text';
 import { getRevisionsToday } from '../../api/revisions.js';
 import { usePolledData } from '../../hooks/usePolledData.js';
 import { todayIst } from '../../utils/format.js';
@@ -12,22 +15,23 @@ export default function RevisionDueCard() {
   if (due.length === 0) return null;
   const late = due.filter((r) => r.daysLate > 0).length;
 
+  const title = `${due.length === 1 ? '1 topic' : `${due.length} topics`} to revise today`;
+  const note = late ? `${late} from earlier days · tap to start` : 'A few minutes each keeps them fresh';
+
   return (
-    <Link
-      to="/revise"
-      data-testid="revision-due-card"
-      className="flex min-h-14 items-center gap-3 rounded-3xl bg-surface p-4 shadow-sm shadow-black/[0.04] hover:bg-surface-2"
-    >
-      <span className="text-2xl" aria-hidden="true">
-        📚
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-ink">
-          {due.length === 1 ? '1 topic' : `${due.length} topics`} to revise today
-        </span>
-        <span className="block text-sm text-muted">{late ? `${late} from earlier days · tap to start` : 'A few minutes each keeps them fresh'}</span>
-      </span>
-      <Icon name="chevron" className="h-5 w-5 shrink-0 text-muted" />
-    </Link>
+    <ClickableCard href="/revise" label={`${title}. ${note}`} data-testid="revision-due-card">
+      <HStack gap={3} vAlign="center">
+        <Icon name="revise" className="h-6 w-6 shrink-0 text-(--color-icon-accent)" />
+        <StackItem size="fill">
+          <Text weight="semibold" display="block">
+            {title}
+          </Text>
+          <Text color="secondary" display="block">
+            {note}
+          </Text>
+        </StackItem>
+        <Icon name="chevron" className="h-5 w-5 shrink-0 text-(--color-icon-secondary)" />
+      </HStack>
+    </ClickableCard>
   );
 }

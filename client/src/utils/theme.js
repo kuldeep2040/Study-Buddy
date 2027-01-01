@@ -6,7 +6,7 @@
 // "store": components subscribe, and every change notifies them (see hooks/useTheme.js).
 
 export const THEME_KEY = 'studybuddy:theme';
-const PAGE_COLORS = { light: '#f5f3ee', dark: '#161618' }; // browser bar colour (matches --sb-page)
+const PAGE_COLORS = { light: '#ffffff', dark: '#161d26' }; // browser bar colour (same as the app's top bar)
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set();
 
@@ -45,6 +45,11 @@ export function setThemePreference(preference) {
 export function subscribeToTheme(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** Shows the saved choice again. For the crash screen: a crash also takes away the mark on <html>. */
+export function restoreTheme() {
+  applyTheme(getThemePreference());
 }
 
 /** Call once at startup: applies the theme and follows the phone's setting while on 'auto'. */

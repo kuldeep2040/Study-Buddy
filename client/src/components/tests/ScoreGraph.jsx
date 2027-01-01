@@ -1,14 +1,19 @@
-// Score trend as a hand-drawn SVG line chart (no chart library). Percent, not marks, so tests out
+// "Score trend": a card with a hand-drawn SVG line chart (no chart library). Percent, not marks, so tests out
 // of different totals can be compared. Points are evenly spaced, oldest → newest (the last 20).
-// The overall line is teal; tapping a subject chip adds that subject's line in its own colour.
+// The overall line is blue; tapping a subject chip adds that subject's line in its own colour.
 import { useMemo, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { VStack } from '@astryxdesign/core/VStack';
 import { subjectColor } from '../../utils/subjectColors.js';
 import { chronological, formatPercent, percentRange, shortDay, subjectsInTests } from '../../utils/mockTests.js';
 
 const MAX_POINTS = 20;
 const W = 320;
 const H = 180;
-const PAD = { left: 34, right: 16, top: 18, bottom: 26 };
+const PAD = { left: 36, right: 12, top: 20, bottom: 26 };
+const LINE = 'var(--color-icon-accent)'; // the overall line
 
 function linePath(points) {
   return points.map((point, i) => `${i === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
@@ -46,79 +51,87 @@ export default function ScoreGraph({ tests }) {
   const toggle = (name) => setShown((current) => (current.includes(name) ? current.filter((n) => n !== name) : [...current, name]));
 
   return (
-    <figure data-testid="score-graph">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Mock test scores over time, in percent">
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--sb-line)" strokeWidth="1" strokeDasharray={tick === 0 ? undefined : '3 4'} />
-            <text x={PAD.left - 6} y={y(tick) + 3.5} textAnchor="end" fontSize="10" fill="var(--sb-muted)">
-              {tick}%
-            </text>
-          </g>
-        ))}
-
-        {subjectLines.map((line) => (
-          <g key={line.name} data-line={line.name}>
-            {line.points.length > 1 && <path d={linePath(line.points)} fill="none" stroke={line.color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />}
-            {line.points.map((point, i) => (
-              <circle key={i} cx={point.x} cy={point.y} r="2.75" fill={line.color} />
+    <Card>
+      <VStack gap={2}>
+        <Heading level={2}>Score trend</Heading>
+        <figure data-testid="score-graph">
+          <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Mock test scores over time, in percent">
+            {ticks.map((tick) => (
+              <g key={tick}>
+                <line x1={PAD.left} x2={W - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--color-border)" strokeWidth="1" strokeDasharray={tick === 0 ? undefined : '3 4'} />
+                <text x={PAD.left - 6} y={y(tick) + 4} textAnchor="end" fontSize="11.5" fill="var(--color-text-secondary)">
+                  {tick}%
+                </text>
+              </g>
             ))}
-          </g>
-        ))}
 
-        {overall.length > 1 && <path d={linePath(overall)} fill="none" stroke="var(--sb-accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
-        {overall.map((point, i) => (
-          <circle key={point.test.id} cx={point.x} cy={point.y} r={i === overall.length - 1 ? 5 : 3.5} fill={i === overall.length - 1 ? 'var(--sb-accent)' : 'var(--sb-surface)'} stroke="var(--sb-accent)" strokeWidth="2">
-            <title>{`${point.test.name}: ${formatPercent(point.test.percent)}`}</title>
-          </circle>
-        ))}
+            {subjectLines.map((line) => (
+              <g key={line.name} data-line={line.name}>
+                {line.points.length > 1 && <path d={linePath(line.points)} fill="none" stroke={line.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+                {line.points.map((point, i) => (
+                  <circle key={i} cx={point.x} cy={point.y} r="2.75" fill={line.color} />
+                ))}
+              </g>
+            ))}
+
+            {overall.length > 1 && <path d={linePath(overall)} fill="none" stroke={LINE} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+            {overall.map((point, i) => (
+              <circle key={point.test.id} cx={point.x} cy={point.y} r={i === overall.length - 1 ? 5 : 3.5} fill={i === overall.length - 1 ? LINE : 'var(--color-background-card)'} stroke={LINE} strokeWidth="2">
+                <title>{`${point.test.name}: ${formatPercent(point.test.percent)}`}</title>
+              </circle>
+            ))}
+            {/* the stroke = an edge in the card's colour, so a line behind the number doesn't cross it out */}
         {last && (
-          <text x={Math.min(last.x, W - PAD.right - 4)} y={Math.max(last.y - 10, 11)} textAnchor={ordered.length === 1 ? 'middle' : 'end'} fontSize="12" fontWeight="700" fill="var(--sb-accent)">
-            {formatPercent(last.test.percent)}
-          </text>
-        )}
-
-        {ordered.length > 0 && (
-          <>
-            <text x={sameDay ? W / 2 : x(0)} y={H - 6} textAnchor={sameDay ? 'middle' : 'start'} fontSize="10" fill="var(--sb-muted)">
-              {shortDay(ordered[0].date)}
-            </text>
-            {!sameDay && (
-              <text x={x(ordered.length - 1)} y={H - 6} textAnchor="end" fontSize="10" fill="var(--sb-muted)">
-                {shortDay(ordered.at(-1).date)}
+              <text x={Math.min(last.x, W - PAD.right - 4)} y={Math.max(last.y - 10, 11)} textAnchor={ordered.length === 1 ? 'middle' : 'end'} fontSize="14" fontWeight="700" fontFamily="var(--font-family-heading)" stroke="var(--color-background-card)" strokeWidth="4" paintOrder="stroke" fill="var(--color-text-accent)">
+                {formatPercent(last.test.percent)}
               </text>
             )}
-          </>
-        )}
-      </svg>
 
-      {ordered.length === 1 && <p className="mt-1 text-center text-sm text-muted">Add another test to see your progress line.</p>}
-      {tests.length > MAX_POINTS && <p className="mt-1 text-center text-xs text-muted">Showing your last {MAX_POINTS} tests.</p>}
+            {ordered.length > 0 && (
+              <>
+                <text x={sameDay ? W / 2 : x(0)} y={H - 6} textAnchor={sameDay ? 'middle' : 'start'} fontSize="11.5" fill="var(--color-text-secondary)">
+                  {shortDay(ordered[0].date)}
+                </text>
+                {!sameDay && (
+                  <text x={x(ordered.length - 1)} y={H - 6} textAnchor="end" fontSize="11.5" fill="var(--color-text-secondary)">
+                    {shortDay(ordered.at(-1).date)}
+                  </text>
+                )}
+              </>
+            )}
+          </svg>
 
-      {subjects.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Subject lines">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-            <span className="h-1 w-4 rounded-full bg-accent" aria-hidden="true" /> Overall
-          </span>
-          {subjects.map((name) => {
-            const on = activeSubjects.includes(name);
-            return (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={on}
-                onClick={() => toggle(name)}
-                className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${on ? 'bg-brand-soft text-ink ring-1 ring-brand-line' : 'text-muted ring-1 ring-line hover:text-ink'}`}
-              >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: subjectColor(name) }} aria-hidden="true" />
-                {name}
-              </button>
-            );
-          })}
-        </div>
-      )}
+          {ordered.length === 1 && <p className="mt-1 text-center text-sm text-(--color-text-secondary)">Add another test to see your progress line.</p>}
+          {tests.length > MAX_POINTS && <p className="mt-1 text-center text-sm text-(--color-text-secondary)">Showing your last {MAX_POINTS} tests.</p>}
 
-      <figcaption className="sr-only">{ordered.map((test) => `${test.name}, ${shortDay(test.date)}: ${formatPercent(test.percent)}`).join('; ')}</figcaption>
-    </figure>
+          {subjects.length > 0 && (
+            <div role="group" className="mt-3 flex flex-wrap items-center gap-2" aria-label="Subject lines">
+              <span className="mr-1 flex items-center gap-1.5 text-sm font-semibold">
+                <span className="h-1 w-4 rounded-full bg-(--color-icon-accent)" aria-hidden="true" /> Overall
+              </span>
+              {subjects.map((name) => {
+                const on = activeSubjects.includes(name);
+                const color = subjectColor(name);
+                return (
+                  // On: a ring in the colour of its line, and the dot becomes a piece of that line.
+                  <Button
+                    key={name}
+                    size="sm"
+                    variant="chip"
+                    aria-pressed={on}
+                    onClick={() => toggle(name)}
+                    style={on ? { boxShadow: `inset 0 0 0 2px ${color}` } : undefined}
+                    label={name}
+                    icon={<span className={`rounded-full ${on ? 'h-1 w-4' : 'h-2 w-2'}`} style={{ backgroundColor: color }} aria-hidden="true" />}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          <figcaption className="sr-only">{ordered.map((test) => `${test.name}, ${shortDay(test.date)}: ${formatPercent(test.percent)}`).join('; ')}</figcaption>
+        </figure>
+      </VStack>
+    </Card>
   );
 }

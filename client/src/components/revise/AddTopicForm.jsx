@@ -2,13 +2,14 @@
 // subject's syllabus chapters / questions (one tap adds it) or type any other topic.
 // Revision 1 is then due the day after. Stays open after adding, for the next one.
 import { useState } from 'react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getErrorMessage } from '../../api/client.js';
 import { friendlyDay, todayIst } from '../../utils/format.js';
 import { addDays } from '../../utils/week.js';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
-import TextField from '../ui/TextField.jsx';
-import SegmentedControl from '../ui/SegmentedControl.jsx';
 import SubjectPicker from '../study/SubjectPicker.jsx';
 import SyllabusPicks from './SyllabusPicks.jsx';
 
@@ -47,38 +48,36 @@ export default function AddTopicForm({ subjects, topics, onAdd, onRemove, onClos
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" data-testid="add-topic">
-      <SubjectPicker subjects={subjects} value={selectedSubject} onChange={setSubject} disabled={saving} />
-      <SegmentedControl label="When did you study it?" options={WHEN} value={when} onChange={setWhen} size="sm" />
-      <SyllabusPicks
-        key={selectedSubject}
-        subject={selectedSubject}
-        topics={topics}
-        onAdd={(pick) => onAdd({ ...pick, studiedOn: studiedOn() })}
-        onRemove={onRemove}
-      />
-      <TextField
-        label="Topic"
-        value={name}
-        maxLength={MAX_LENGTH}
-        placeholder="e.g. Rotational motion"
-        hint={name.length > MAX_LENGTH - 20 ? `${name.length}/${MAX_LENGTH}` : undefined}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <Alert tone="error">{error}</Alert>
-      {added && (
-        <Alert tone="success">
-          Added “{added.name}”. First revision {friendlyDay(added.next.dueDate)}. 📚
-        </Alert>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" className="flex-1" loading={saving} disabled={!name.trim() || !selectedSubject}>
-          Add topic
-        </Button>
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Done
-        </Button>
-      </div>
+    <form onSubmit={submit} data-testid="add-topic">
+      <VStack gap={4}>
+        <SubjectPicker subjects={subjects} value={selectedSubject} onChange={setSubject} disabled={saving} />
+        <SegmentedControl label="When did you study it?" layout="fill" value={when} onChange={setWhen}>
+          {WHEN.map((option) => (
+            <SegmentedControlItem key={option.value} value={option.value} label={option.label} />
+          ))}
+        </SegmentedControl>
+        <SyllabusPicks
+          key={selectedSubject}
+          subject={selectedSubject}
+          topics={topics}
+          onAdd={(pick) => onAdd({ ...pick, studiedOn: studiedOn() })}
+          onRemove={onRemove}
+        />
+        <VStack gap={1}>
+          <TextInput label="Topic" value={name} maxLength={MAX_LENGTH} placeholder="e.g. Rotational motion" onChange={setName} />
+          {name.length > MAX_LENGTH - 20 && (
+            <p className="text-sm text-(--color-text-secondary)">
+              {name.length}/{MAX_LENGTH}
+            </p>
+          )}
+        </VStack>
+        {error && <Banner role="alert" status="error" title={error} />}
+        {added && <Banner role="status" status="success" title={`Added “${added.name}”. First revision ${friendlyDay(added.next.dueDate)}. 📚`} />}
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" className="flex-1" label="Add topic" isLoading={saving} isDisabled={!name.trim() || !selectedSubject} />
+          <Button label="Done" onClick={onClose} />
+        </div>
+      </VStack>
     </form>
   );
 }

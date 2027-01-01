@@ -1,9 +1,11 @@
 // Settings → "Exams & daily goal": the daily goal part (the exams are in ExamList).
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { updateSettings } from '../../api/settings.js';
 import { getErrorMessage } from '../../api/client.js';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
 import GoalPicker from '../onboarding/GoalPicker.jsx';
 
 export default function DailyGoalSettings({ settings, onSaved }) {
@@ -16,7 +18,7 @@ export default function DailyGoalSettings({ settings, onSaved }) {
     setSaving(true);
     try {
       onSaved(await updateSettings({ dailyGoalMinutes: goal }));
-      setMessage({ tone: 'success', text: 'Saved ✓' });
+      setMessage({ tone: 'success', text: 'Saved' });
     } catch (err) {
       setMessage({ tone: 'error', text: getErrorMessage(err) });
     } finally {
@@ -25,9 +27,9 @@ export default function DailyGoalSettings({ settings, onSaved }) {
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-4" noValidate>
-      <div>
-        <p className="mb-2 text-sm font-medium text-ink-soft">Daily goal</p>
+    <form onSubmit={handleSave} noValidate>
+      <VStack gap={4}>
+        <Text type="label">Daily goal</Text>
         <GoalPicker
           value={goal}
           onChange={(minutes) => {
@@ -35,11 +37,9 @@ export default function DailyGoalSettings({ settings, onSaved }) {
             setMessage({ tone: 'success', text: '' });
           }}
         />
-      </div>
-      <Alert tone={message.tone}>{message.text}</Alert>
-      <Button type="submit" className="w-full" loading={saving} disabled={goal === settings.dailyGoalMinutes}>
-        Save goal
-      </Button>
+        <FormMessage {...message} />
+        <Button type="submit" variant="primary" width="100%" isLoading={saving} isDisabled={goal === settings.dailyGoalMinutes} label="Save goal" />
+      </VStack>
     </form>
   );
 }

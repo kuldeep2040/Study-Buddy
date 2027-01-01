@@ -1,6 +1,7 @@
 // Footnote telling the student EXACTLY what is shared, and with whom. (Core principle: transparency.)
 // `supporters` = active links from GET /api/links (null while loading).
-import { Link } from 'react-router-dom';
+import { Link } from '@astryxdesign/core/Link';
+import { Text } from '@astryxdesign/core/Text';
 import Icon from './ui/Icon.jsx';
 
 export default function TransparencyNote({ supporters }) {
@@ -13,9 +14,9 @@ export default function TransparencyNote({ supporters }) {
     const names = supporters.map((s) => s.supporterName).join(', ');
     message = (
       <>
-        Shared with <strong className="text-ink-soft">{names}</strong>: a Telegram message when you start, pause, resume
+        Shared with <strong className="font-semibold text-(--color-text-primary)">{names}</strong>: a Telegram message when you start, pause, resume
         or stop studying and at each Pomodoro break (if they connected Telegram), and your progress, read-only.{' '}
-        <Link to="/settings" className="font-semibold text-accent underline">
+        <Link href="/settings" type="inherit" weight="semibold" hasUnderline>
           What they see
         </Link>
       </>
@@ -23,9 +24,9 @@ export default function TransparencyNote({ supporters }) {
   }
 
   return (
-    <p className="flex gap-2 px-1 text-sm text-muted">
-      <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
-      <span>{message}</span>
-    </p>
+    <Text as="p" display="block" type="supporting" color="secondary" textWrap="pretty">
+      <Icon name="info" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />
+      {message}
+    </Text>
   );
 }

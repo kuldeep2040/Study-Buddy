@@ -1,6 +1,9 @@
 // Supporter onboarding: 1) enter a code (or "no code yet")  2) linked 🎉 + connect Telegram (optional).
 // Re-checks the server every 5s, so "Telegram connected" shows up by itself after pressing Start in Telegram.
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getSupporterDashboard } from '../../api/supporter.js';
 import { completeOnboarding } from '../../api/settings.js';
 import { getErrorMessage } from '../../api/client.js';
@@ -10,8 +13,7 @@ import FullPageStatus from '../../components/FullPageStatus.jsx';
 import StepShell from '../../components/onboarding/StepShell.jsx';
 import LinkStudentForm from '../../components/supporter/LinkStudentForm.jsx';
 import TelegramConnect from '../../components/supporter/TelegramConnect.jsx';
-import Button from '../../components/ui/Button.jsx';
-import Alert from '../../components/ui/Alert.jsx';
+import FormMessage from '../../components/ui/FormMessage.jsx';
 
 export default function SupporterOnboarding() {
   const { updateUser } = useAuth();
@@ -39,25 +41,27 @@ export default function SupporterOnboarding() {
   if (!student && !linkedId) {
     return (
       <StepShell step={1} totalSteps={2} title="Link with your student 🤝" subtitle="Enter the invite code they sent you.">
-        <div className="space-y-5">
+        <VStack gap={6}>
           <LinkStudentForm
             onLinked={(result) => {
               setLinkedId(result.linkId);
               refresh();
             }}
           />
-          <div className="rounded-2xl bg-surface-2 p-4 text-sm text-ink-soft ring-1 ring-line">
-            <p className="font-semibold text-ink">No code yet? ⏳</p>
-            <p className="mt-1">
-              Ask your student to open Study Buddy → <strong>Settings → Invite a supporter</strong>. They can send you the
+          <section className="grid grid-cols-1 gap-1 border-t border-(--color-border) pt-6">
+            <Heading level={2}>
+              No code yet? ⏳
+            </Heading>
+            <p className="text-(--color-text-secondary)">
+              Ask your student to open Study Buddy → <strong className="font-semibold text-(--color-text-primary)">Settings → Invite a supporter</strong>. They can send you the
               code on WhatsApp. It works once, for 24 hours.
             </p>
-          </div>
-          <Alert tone="error">{error}</Alert>
-          <Button variant="ghost" className="w-full" loading={finishing} onClick={finish}>
-            I&apos;ll do this later
-          </Button>
-        </div>
+          </section>
+          <VStack gap={3}>
+            <FormMessage text={error} />
+            <Button variant="ghost" width="100%" isLoading={finishing} onClick={finish} label="I'll do this later" />
+          </VStack>
+        </VStack>
       </StepShell>
     );
   }
@@ -67,20 +71,32 @@ export default function SupporterOnboarding() {
 
   return (
     <StepShell step={2} totalSteps={2} title={`You're following ${student.name} 🎉`}>
-      <div className="space-y-4">
-        <p className="text-muted">You can now see their study progress (read-only) on your dashboard.</p>
-        <div className="rounded-2xl bg-surface-2 p-4 ring-1 ring-line">
-          <p className="font-semibold text-ink">Get updates on Telegram 📱 (optional)</p>
-          <p className="mt-1 mb-3 text-sm text-muted">
-            You&apos;ll get a message when {student.name} starts and stops studying. Without it you still have your dashboard.
-          </p>
-          <TelegramConnect linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} />
-        </div>
-        <Alert tone="error">{error}</Alert>
-        <Button size="lg" className="w-full" loading={finishing} onClick={finish}>
-          {student.telegramConnected ? 'Finish' : 'Skip for now'}
-        </Button>
-      </div>
+      <VStack gap={6}>
+        <p>You can now see their study progress (read-only) on your dashboard.</p>
+        <section className="grid grid-cols-1 gap-4 border-t border-(--color-border) pt-6">
+          <div className="grid gap-1">
+            <Heading level={2}>
+              Get updates on Telegram 📱 (optional)
+            </Heading>
+            <p className="text-(--color-text-secondary)">
+              You&apos;ll get a message when {student.name} starts and stops studying. Without it you still have your dashboard.
+            </p>
+          </div>
+          <TelegramConnect linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} variant="primary" />
+        </section>
+        <VStack gap={3}>
+          <FormMessage text={error} />
+          {/* Only one blue button at a time: connecting first, then "Finish". */}
+          <Button
+            variant={student.telegramConnected ? 'primary' : 'secondary'}
+            size="lg"
+            width="100%"
+            isLoading={finishing}
+            onClick={finish}
+            label={student.telegramConnected ? 'Finish' : 'Skip for now'}
+          />
+        </VStack>
+      </VStack>
     </StepShell>
   );
 }

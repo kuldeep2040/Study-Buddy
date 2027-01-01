@@ -1,7 +1,14 @@
-// Student home (matches the design): greeting + streak/exam chips → quote of the day → link messages →
-// boosts from supporters (+ a toast when one arrives) → solo banner →
-// daily-goal ring → subjects + big Start button → today's sessions → what's shared. 11 PM: day summary popup.
+// Student home: greeting + streak/exam line → the latest boost as one slim line (the others are under
+// the bell) → the study sheet (today's goal, subjects, Start; or the running timer), so high that Start
+// is never pushed off the screen → link messages → solo banner → revisions due → today's sessions → quote →
+// what's shared. 11 PM: day summary popup.
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { useAuth } from '../hooks/useAuth.js';
 import { useStudySession } from '../hooks/useStudySession.js';
 import { useSubjects } from '../hooks/useSubjects.js';
@@ -12,12 +19,10 @@ import { getSettings } from '../api/settings.js';
 import { getStreak } from '../api/stats.js';
 import { liveStreak } from '../utils/streak.js';
 import { greetingForNow, todayIst } from '../utils/format.js';
-import Card from '../components/ui/Card.jsx';
-import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import StudyPanel from '../components/study/StudyPanel.jsx';
 import SubjectEditor from '../components/study/SubjectEditor.jsx';
-import Modal from '../components/ui/Modal.jsx';
+import Popup from '../components/ui/Popup.jsx';
 import TodayCard from '../components/study/TodayCard.jsx';
 import TransparencyNote from '../components/TransparencyNote.jsx';
 import ExamCountdown from '../components/home/ExamCountdown.jsx';
@@ -25,11 +30,9 @@ import StreakChip from '../components/home/StreakChip.jsx';
 import GoalCard from '../components/home/GoalCard.jsx';
 import SoloBanner from '../components/home/SoloBanner.jsx';
 import QuoteCard from '../components/home/QuoteCard.jsx';
-import BoostList from '../components/home/BoostList.jsx';
-import BoostToast from '../components/home/BoostToast.jsx';
+import BoostLine from '../components/boosts/BoostLine.jsx';
 import RevisionDueCard from '../components/home/RevisionDueCard.jsx';
 import DaySummaryDialog from '../components/home/DaySummaryDialog.jsx';
-import { useBoosts } from '../hooks/useBoosts.js';
 import LinkNotices from '../components/links/LinkNotices.jsx';
 
 export default function HomePage() {
@@ -50,7 +53,6 @@ export default function HomePage() {
   // Only once today's sessions are loaded: before that today's total is 0, which would briefly say
   // "2h more today" even after studying.
   const streak = study.status === 'ready' ? liveStreak(streakData.data, today.totalMinutes) : null;
-  const boosts = useBoosts({ soundEnabled: settings.data?.soundEnabled ?? true, showText: settings.data?.pushShowText ?? true });
 
   const firstName = user.name.split(' ')[0];
   // `failed` is checked FIRST: if the settings can't load, `settings.data` stays empty, and checking
@@ -63,51 +65,42 @@ export default function HomePage() {
   const locked = Boolean(settings.data?.requireSupporterBeforeStudy) && !hasSupporter;
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
+    <VStack gap={6}>
+      <VStack gap={1}>
+        <Heading level={1}>
           {greetingForNow()}, {firstName}
-        </h1>
-        <div className="flex flex-wrap gap-2">
+        </Heading>
+        <HStack gap={4} wrap="wrap" className="gap-y-1!">
           <StreakChip streak={streak} />
           {settings.data && <ExamCountdown examName={settings.data.examName} examDate={settings.data.examDate} />}
-        </div>
-      </div>
+        </HStack>
+      </VStack>
 
-      <QuoteCard />
+      <BoostLine />
 
-      {links.data && (
-        <LinkNotices
-          role="student"
-          notices={links.data.notices}
-          onDismissed={(id) => links.setData((d) => ({ ...d, notices: d.notices.filter((n) => n.linkId !== id) }))}
-        />
-      )}
-      <BoostList boosts={boosts.boosts} total={boosts.total} replied={boosts.replied} onReply={boosts.reply} onDismiss={boosts.dismiss} />
-      <BoostToast boost={boosts.fresh} onClose={boosts.closeFresh} onReply={boosts.reply} />
-      {supporters && !hasSupporter && !locked && <SoloBanner />}
-      <RevisionDueCard />
-
-      {failed ? (
-        <Card className="space-y-3 text-center">
-          <p className="text-ink-soft">{study.error || subjectsState.error || 'Could not load your settings.'}</p>
-          <Button
-            onClick={() => {
-              if (study.status === 'error') study.retry();
-              if (subjectsState.status === 'error') subjectsState.retry();
-              settings.refresh();
-            }}
-          >
-            Try again
-          </Button>
-        </Card>
-      ) : loading ? (
-        <Card className="flex items-center justify-center gap-3 py-12 text-muted">
-          <Spinner className="h-5 w-5 text-accent" /> Loading your day…
-        </Card>
-      ) : (
-        <>
+      <Card className="main-tile" data-testid="study-sheet">
+        {failed ? (
+          <VStack gap={3} hAlign="start">
+            <Text>{study.error || subjectsState.error || 'Could not load your settings.'}</Text>
+            <Button
+              variant="primary"
+              label="Try again"
+              onClick={() => {
+                if (study.status === 'error') study.retry();
+                if (subjectsState.status === 'error') subjectsState.retry();
+                settings.refresh();
+              }}
+            />
+          </VStack>
+        ) : loading ? (
+          // About as tall as the loaded sheet, so what's below doesn't jump
+          <HStack gap={3} vAlign="center" hAlign="center" minHeight={352}>
+            <Spinner className="h-5 w-5 text-(--color-icon-accent)" />
+            <Text color="secondary">Loading your day…</Text>
+          </HStack>
+        ) : (
           <StudyPanel
+            goal={<GoalCard totalMinutes={today.totalMinutes} goalMinutes={settings.data.dailyGoalMinutes} />}
             study={study}
             subjects={subjectsState.subjects}
             topicsOnly={subjectsState.topicsOnly}
@@ -117,21 +110,35 @@ export default function HomePage() {
             summary={summary}
             onSummary={setSummary}
           />
+        )}
+      </Card>
+
+      {links.data && (
+        <LinkNotices
+          role="student"
+          notices={links.data.notices}
+          onDismissed={(id) => links.setData((d) => ({ ...d, notices: d.notices.filter((n) => n.linkId !== id) }))}
+        />
+      )}
+      {supporters && !hasSupporter && !locked && <SoloBanner />}
+      <RevisionDueCard />
+
+      {!failed && !loading && (
+        <>
+          <TodayCard sessions={study.todaySessions} now={today.now} />
           {/* "Edit" on the subject chips: a popup (owner, 2026-12-20), so Home doesn't grow. */}
-          <Modal
+          <Popup
             open={editingSubjects && !study.activeSession}
             title={subjectsState.topicsOnly ? 'Your topics' : 'Your subjects'}
             onClose={() => setEditingSubjects(false)}
             testId="subjects-popup"
           >
             <SubjectEditor subjectsState={subjectsState} />
-          </Modal>
-          <GoalCard totalMinutes={today.totalMinutes} goalMinutes={settings.data.dailyGoalMinutes} />
-
-          <TodayCard sessions={study.todaySessions} now={today.now} />
+          </Popup>
         </>
       )}
 
+      <QuoteCard />
       <TransparencyNote supporters={supporters} />
 
       {/* 11 PM day summary (private to the student). Decides by itself when to open, but waits for the
@@ -147,6 +154,6 @@ export default function HomePage() {
           clockOffsetMs={study.clockOffsetMs}
         />
       )}
-    </div>
+    </VStack>
   );
 }

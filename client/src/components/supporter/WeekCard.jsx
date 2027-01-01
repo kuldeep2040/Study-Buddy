@@ -1,21 +1,25 @@
 // Supporter view "This week": total + small Mon–Sun bars + how many days hit the goal.
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { VStack } from '@astryxdesign/core/VStack';
 import { formatDuration } from '../../utils/format.js';
-import Card from '../ui/Card.jsx';
 import WeekBars from '../stats/WeekBars.jsx';
 
 export default function WeekCard({ week, goalMinutes }) {
   return (
     <Card data-testid="week-card">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-lg font-bold text-ink">This week</h2>
-        <span className="font-bold text-ink tabular-nums">{formatDuration(week.totalMinutes)}</span>
-      </div>
-      <WeekBars days={week.days} goalMinutes={goalMinutes} compact />
-      {goalMinutes > 0 && (
-        <p className="mt-3 text-sm text-muted">
-          Hit the {formatDuration(goalMinutes)} goal on {week.goalHitDays} of {week.elapsedDays} {week.elapsedDays === 1 ? 'day' : 'days'} so far.
-        </p>
-      )}
+      <VStack gap={3}>
+        <div className="flex items-baseline justify-between gap-3">
+          <Heading level={2}>This week</Heading>
+          <span className="text-base font-semibold tabular-nums">{formatDuration(week.totalMinutes)}</span>
+        </div>
+        <WeekBars days={week.days} goalMinutes={goalMinutes} compact />
+        {goalMinutes > 0 && (
+          <p className="text-(--color-text-secondary)">
+            Hit the {formatDuration(goalMinutes)} goal on {week.goalHitDays} of {week.elapsedDays} {week.elapsedDays === 1 ? 'day' : 'days'} so far.
+          </p>
+        )}
+      </VStack>
     </Card>
   );
 }

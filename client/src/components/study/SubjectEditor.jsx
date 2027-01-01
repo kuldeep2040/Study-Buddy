@@ -3,8 +3,11 @@
 // (Edit) and in Settings → Your subjects. A DSA-only student (topicsOnly) can reorder their topics
 // and change the ones they added themselves, but there's no "Add" box (owner, 2026-12-20).
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { StackItem } from '@astryxdesign/core/Stack';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { getErrorMessage } from '../../api/client.js';
-import Button from '../ui/Button.jsx';
+import Icon from '../ui/Icon.jsx';
 import SubjectRow from './SubjectRow.jsx';
 import { useDragReorder } from '../../hooks/useDragReorder.js';
 
@@ -34,25 +37,23 @@ export default function SubjectEditor({ subjectsState }) {
     <div>
       {!topicsOnly && (
         <form onSubmit={handleAdd} className="flex gap-2">
-          <input
-            aria-label={`New ${word} name`}
-            placeholder="Add a subject, e.g. Biology"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            maxLength={30}
-            className="min-h-11 min-w-0 flex-1 rounded-xl border border-line px-3.5 text-base placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-brand-line"
-          />
-          <Button type="submit" loading={adding} disabled={!newName.trim()}>
-            Add
-          </Button>
+          <StackItem size="fill">
+            <TextInput label={`New ${word} name`} isLabelHidden placeholder="Add a subject, e.g. Biology" value={newName} onChange={setNewName} maxLength={30} />
+          </StackItem>
+          <Button type="submit" variant="primary" isLoading={adding} isDisabled={!newName.trim()} label="Add" />
         </form>
       )}
-      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
-      <p className={`text-sm text-muted ${topicsOnly ? '' : 'mt-3'}`}>
+      {error && <p className="mt-2 text-sm text-(--color-text-error)">{error}</p>}
+      <p className={`text-sm text-(--color-text-secondary) ${topicsOnly ? '' : 'mt-3'}`}>
         Hold ≡ and drag to change the order: the list on Home and the Syllabus tab follow it.
-        {subjects.some((s) => s.builtIn) && ` 🔒 ${topicsOnly ? 'Topics' : 'Subjects'} from your exam come by themselves.`}
+        {subjects.some((s) => s.builtIn) && (
+          <>
+            {' '}
+            <Icon name="lock" className="inline h-4 w-4 align-[-0.15em]" /> {topicsOnly ? 'Topics' : 'Subjects'} from your exam come by themselves.
+          </>
+        )}
       </p>
-      <ul ref={listRef} className="mt-2 divide-y divide-line" data-testid="subject-list">
+      <ul ref={listRef} className="mt-2 divide-y divide-(--color-border)" data-testid="subject-list">
         {subjects.map((subject, index) => (
           <SubjectRow
             key={subject.id}
@@ -66,7 +67,7 @@ export default function SubjectEditor({ subjectsState }) {
           />
         ))}
       </ul>
-      {moveError && <p className="mt-2 text-sm text-danger">{moveError}</p>}
+      {moveError && <p className="mt-2 text-sm text-(--color-text-error)">{moveError}</p>}
     </div>
   );
 }

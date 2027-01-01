@@ -1,19 +1,22 @@
 // One chapter: its name and its status. The student's status is a dropdown (ChapterMenu) that also
-// holds the chapter's actions: Hide (built-in) or Rename / Delete (own chapters, marked "· yours").
+// holds the chapter's actions: Hide (built-in) or Rename / Delete (own chapters, marked "yours").
 // Hidden chapters show "Show again" instead. readOnly (supporter): name + status pill only, or a
 // "Hidden" tag for the chapters the student hid.
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getErrorMessage, getFormErrors } from '../../api/client.js';
 import { unitWords } from '../../utils/syllabus.js';
+import ConfirmPopup from '../ui/ConfirmPopup.jsx';
+import Icon from '../ui/Icon.jsx';
 import ChapterMenu from './ChapterMenu.jsx';
 import StatusChip from './StatusChip.jsx';
-import TextField from '../ui/TextField.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
 
 export default function ChapterRow({ chapter, unit, readOnly = false, actions }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(chapter.name);
+  const [deleting, setDeleting] = useState(false); // asking "Delete …?"
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,27 +42,20 @@ export default function ChapterRow({ chapter, unit, readOnly = false, actions })
   }
 
   return (
-    <li className="py-0.5" data-testid="chapter-row" data-chapter-id={chapter.id} data-hidden={chapter.hidden || undefined}>
+    <li className="py-1" data-testid="chapter-row" data-chapter-id={chapter.id} data-hidden={chapter.hidden || undefined}>
       <div className="flex min-h-11 items-center gap-2">
-        <span className={`min-w-0 flex-1 py-1.5 text-sm ${chapter.hidden ? 'text-faint line-through' : 'text-ink'}`} data-testid="chapter-name">
+        <span className={`min-w-0 flex-1 py-1 wrap-break-word hyphens-auto ${chapter.hidden ? 'text-(--color-text-secondary) line-through' : ''}`} data-testid="chapter-name">
           {chapter.name}
-          {chapter.kind === 'custom' && !readOnly && <span className="ml-1.5 text-xs text-faint">· yours</span>}
+          {chapter.kind === 'custom' && !readOnly && <span className="ml-1.5 text-sm text-(--color-text-secondary)">· yours</span>}
         </span>
         {readOnly && chapter.hidden ? (
-          <span className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-faint ring-1 ring-line" data-testid="hidden-tag">
-            🙈 Hidden
+          <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 px-3 text-sm text-(--color-text-secondary)" data-testid="hidden-tag">
+            <Icon name="eyeOff" className="h-4 w-4" /> Hidden
           </span>
         ) : readOnly ? (
           <StatusChip status={chapter.status} />
         ) : chapter.hidden ? (
-          <button
-            type="button"
-            onClick={() => run(() => actions.setHidden(chapter, false))}
-            disabled={busy}
-            className="min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold text-accent hover:bg-surface-2 disabled:opacity-60"
-          >
-            Show again
-          </button>
+          <Button size="sm" variant="ghost" className="text-(--color-text-accent)!" isDisabled={busy} label="Show again" onClick={() => run(() => actions.setHidden(chapter, false))} />
         ) : (
           <ChapterMenu
             chapter={chapter}
@@ -71,25 +67,43 @@ export default function ChapterRow({ chapter, unit, readOnly = false, actions })
               setError('');
               setRenaming(true);
             }}
-            onDelete={() => window.confirm(`Delete "${chapter.name}"?`) && run(() => actions.remove(chapter))}
+            onDelete={() => setDeleting(true)}
           />
         )}
       </div>
 
-      {renaming && (
-        <form onSubmit={submitRename} className="mb-2 space-y-2 rounded-2xl bg-surface-2 p-3" noValidate data-testid="rename-form">
-          <TextField label={`${unitWords(unit).One} name`} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus />
-          <div className="flex gap-2">
-            <Button type="submit" className="flex-1" loading={busy}>
-              Save
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => setRenaming(false)} disabled={busy}>
-              Cancel
-            </Button>
-          </div>
+      {renaming ? (
+        <form onSubmit={submitRename} className="pt-1 pb-3" noValidate data-testid="rename-form">
+          <VStack gap={2}>
+            <TextInput
+              label={`${unitWords(unit).One} name`}
+              value={name}
+              maxLength={80}
+              onChange={setName}
+              status={error ? { type: 'error', message: error } : undefined}
+              hasAutoFocus
+            />
+            <div className="flex gap-2">
+              <Button type="submit" variant="primary" className="flex-1" isLoading={busy} label="Save" />
+              <Button onClick={() => setRenaming(false)} isDisabled={busy} label="Cancel" />
+            </div>
+          </VStack>
         </form>
+      ) : (
+        error && (
+          <p role="alert" className="pb-2 text-sm text-(--color-text-error)">
+            {error}
+          </p>
+        )
       )}
-      <Alert tone="error">{error}</Alert>
+      {deleting && (
+        <ConfirmPopup
+          title={`Delete “${chapter.name}”?`}
+          text="It will be removed from your syllabus."
+          onConfirm={() => actions.remove(chapter)}
+          onClose={() => setDeleting(false)}
+        />
+      )}
     </li>
   );
 }

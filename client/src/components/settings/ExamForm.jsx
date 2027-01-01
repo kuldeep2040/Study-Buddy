@@ -1,15 +1,20 @@
 // Name + date form for adding or editing one exam. `exam` = the exam being edited (or null to add).
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getFormErrors } from '../../api/client.js';
 import { todayIst } from '../../utils/format.js';
-import TextField from '../ui/TextField.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import ConfirmPopup from '../ui/ConfirmPopup.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
 import ExamQuickPicks from '../syllabus/ExamQuickPicks.jsx';
+
+const errorStatus = (message) => (message ? { type: 'error', message } : undefined);
 
 export default function ExamForm({ exam = null, onSave, onCancel, onDelete }) {
   const [name, setName] = useState(exam?.name ?? '');
   const [date, setDate] = useState(exam?.date ?? '');
+  const [deleting, setDeleting] = useState(false); // asking "Delete …?"
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -41,38 +46,32 @@ export default function ExamForm({ exam = null, onSave, onCancel, onDelete }) {
     run(() => onSave(changes));
   }
 
-  function handleDelete() {
-    if (!window.confirm(`Delete "${exam.name}" from your exams?`)) return;
-    run(onDelete);
-  }
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-2xl bg-surface-2 p-3" noValidate data-testid="exam-form">
-      <TextField label="Exam name" name="examName" maxLength={60} placeholder="e.g. JEE Main" value={name} onChange={(e) => setName(e.target.value)} error={fieldErrors.name} autoFocus={!exam} />
-      <ExamQuickPicks value={name} onPick={setName} disabled={busy} />
-      <TextField
-        label="Exam date"
-        name="examDate"
-        type="date"
-        // A finished exam keeps its (past) date when renamed; a new or upcoming one can't move into the past.
-        min={isPast ? undefined : todayIst()}
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-        error={fieldErrors.date}
-      />
-      <Alert tone="error">{error}</Alert>
-      <div className="flex gap-2">
-        <Button type="submit" className="flex-1" loading={busy}>
-          {exam ? 'Save' : 'Add exam'}
-        </Button>
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
-          Cancel
-        </Button>
-      </div>
-      {exam && (
-        <Button type="button" variant="ghost" className="w-full text-danger" onClick={handleDelete} disabled={busy}>
-          Delete this exam
-        </Button>
+    <form onSubmit={handleSubmit} className="py-3" noValidate data-testid="exam-form">
+      <VStack gap={4}>
+        <VStack gap={2}>
+          <TextInput label="Exam name" htmlName="examName" maxLength={60} placeholder="e.g. JEE Main" value={name} onChange={setName} status={errorStatus(fieldErrors.name)} hasAutoFocus={!exam} />
+          <ExamQuickPicks value={name} onPick={setName} disabled={busy} />
+        </VStack>
+        <TextInput
+          label="Exam date"
+          htmlName="examDate"
+          type="date" // the phone's own date picker (Astryx's DateInput is 75 KB more to download)
+          // A finished exam keeps its (past) date when renamed; a new or upcoming one can't move into the past.
+          min={isPast ? undefined : todayIst()}
+          value={date}
+          onChange={setDate}
+          status={errorStatus(fieldErrors.date)}
+        />
+        <FormMessage text={error} />
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" className="flex-1" isLoading={busy} label={exam ? 'Save' : 'Add exam'} />
+          <Button onClick={onCancel} isDisabled={busy} label="Cancel" />
+        </div>
+        {exam && <Button variant="ghost" width="100%" className="text-(--color-text-error)!" onClick={() => setDeleting(true)} isDisabled={busy} label="Delete this exam" />}
+      </VStack>
+      {deleting && (
+        <ConfirmPopup title={`Delete “${exam.name}”?`} text="It will be removed from your exams." onConfirm={onDelete} onClose={() => setDeleting(false)} />
       )}
     </form>
   );

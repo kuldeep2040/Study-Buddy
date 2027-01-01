@@ -1,6 +1,7 @@
 // A row of pill buttons where exactly one is picked (like radio buttons): the exam in the form,
 // the exam filter on the Tests tab. Scrolls sideways on small phones.
 import { useEffect, useRef } from 'react';
+import { Button } from '@astryxdesign/core/Button';
 
 export default function ChipPicker({ label, options, value, onChange, disabled = false }) {
   const rowRef = useRef(null);
@@ -17,25 +18,26 @@ export default function ChipPicker({ label, options, value, onChange, disabled =
   }, []);
 
   return (
-    <div ref={rowRef} role="radiogroup" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            disabled={disabled}
-            onClick={() => onChange(option.value)}
-            className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition disabled:opacity-60 ${
-              selected ? 'bg-brand text-white shadow-sm' : 'bg-surface text-ink ring-1 ring-line ring-inset hover:bg-surface-2'
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
+    // flow-root + py/-my: room for the focus ring, without changing the gaps around the row (as in SubjectPicker)
+    <div className="flow-root">
+      <div ref={rowRef} role="radiogroup" aria-label={label} className="-mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none]">
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <Button
+              key={option.value}
+              className="shrink-0"
+              size="sm"
+              variant={selected ? 'chip-on' : 'chip'}
+              role="radio"
+              aria-checked={selected}
+              isDisabled={disabled}
+              onClick={() => onChange(option.value)}
+              label={option.label}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }

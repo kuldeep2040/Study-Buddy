@@ -1,12 +1,12 @@
 // Pure helpers for the Syllabus tab (no React): the chapter statuses (in dropdown order), and
 // recounting progress after a change on the phone (so the bars move at once, before the server answers).
 
-/** The statuses, in the order the dropdown lists them. Values match the server. */
+/** The statuses, in the order the dropdown lists them. Values match the server, icons are in ui/Icon.jsx. */
 export const CHAPTER_STATUSES = [
-  { value: 'not-done', emoji: '❌', label: 'Not done' },
-  { value: 'in-progress', emoji: '⏳', label: 'In progress' },
-  { value: 'done', emoji: '✅', label: 'Done' },
-  { value: 'needs-revision', emoji: '🔁', label: 'Needs revision' },
+  { value: 'not-done', icon: 'circle', label: 'Not done' },
+  { value: 'in-progress', icon: 'clock', label: 'In progress' },
+  { value: 'done', icon: 'check', label: 'Done' },
+  { value: 'needs-revision', icon: 'revise', label: 'Needs revision' },
 ];
 
 const BY_VALUE = new Map(CHAPTER_STATUSES.map((status) => [status.value, status]));
@@ -15,7 +15,8 @@ export function statusInfo(value) {
   return BY_VALUE.get(value) ?? CHAPTER_STATUSES[0];
 }
 
-const COUNT_FIELD = { 'not-done': 'notDone', 'in-progress': 'inProgress', done: 'done', 'needs-revision': 'needsRevision' };
+/** Which number in `counts` / `totals` belongs to a status. */
+export const COUNT_FIELD = { 'not-done': 'notDone', 'in-progress': 'inProgress', done: 'done', 'needs-revision': 'needsRevision' };
 
 function countChapters(chapters) {
   const counts = { total: 0, notDone: 0, inProgress: 0, done: 0, needsRevision: 0, hidden: 0 };

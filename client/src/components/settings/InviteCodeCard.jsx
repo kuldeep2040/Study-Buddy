@@ -1,11 +1,14 @@
 // Create / show / copy / share / cancel the one-time invite code a supporter enters.
 // Used in student onboarding (step 3) and in Settings.
 import { useEffect, useRef, useState } from 'react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { VStack } from '@astryxdesign/core/VStack';
 import { createInvite, endLink } from '../../api/links.js';
 import { getErrorMessage } from '../../api/client.js';
 import { prettyCode, whatsappInviteUrl } from '../../utils/share.js';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
+import Icon from '../ui/Icon.jsx';
 
 /** "23 hours" / "1 hour" (never "1 hours"). */
 function hoursLeft(expiresAt) {
@@ -57,46 +60,45 @@ export default function InviteCodeCard({ pendingInvite, onInviteChange, examName
   }
 
   return (
-    <div className="space-y-3">
-      <Alert tone="error">{error}</Alert>
+    <VStack gap={4}>
+      <FormMessage text={error} />
       {/* Linking is permanent from the student's side, so say so BEFORE the code is shared. */}
-      <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn-ink ring-1 ring-warn-line">
-        Whoever enters this code becomes your supporter <strong>right away</strong>, and only they can end the link.
-        Share it only with someone you trust.
-      </p>
+      <Banner
+        status="warning"
+        title={
+          <>
+            Whoever enters this code becomes your supporter <strong className="font-semibold">right away</strong>, and only they can end the link.
+            Share it only with someone you trust.
+          </>
+        }
+      />
 
       {pendingInvite ? (
-        <div className="space-y-3 rounded-2xl bg-surface-2 p-4 text-center ring-1 ring-line">
-          <p className="text-xs font-medium tracking-wide text-muted uppercase">Your invite code</p>
-          <p className="font-mono text-3xl font-bold tracking-widest text-ink select-all" data-testid="invite-code">
-            {prettyCode(pendingInvite.code)}
-          </p>
-          <p className="text-sm text-muted">Works once · expires in {hoursLeft(pendingInvite.expiresAt)}</p>
-          <a
+        <VStack gap={3}>
+          <div className="text-center">
+            <p className="text-sm text-(--color-text-secondary)">Your invite code</p>
+            <p className="font-(family-name:--font-family-heading) text-3xl font-bold tracking-wider tabular-nums select-all" data-testid="invite-code">
+              {prettyCode(pendingInvite.code)}
+            </p>
+            <p className="text-sm text-(--color-text-secondary)">Works once · expires in {hoursLeft(pendingInvite.expiresAt)}</p>
+          </div>
+          <Button
+            variant="primary"
+            width="100%"
             href={whatsappInviteUrl({ code: pendingInvite.code, examName })}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-semibold text-white hover:brightness-95"
-          >
-            Share on WhatsApp
-          </a>
+            label="Share on WhatsApp"
+          />
           <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="secondary" onClick={handleCopy}>
-              {copied ? '✓ Copied' : 'Copy code'}
-            </Button>
-            <Button variant="secondary" onClick={handleCreate} loading={busy}>
-              New code
-            </Button>
-            <Button variant="ghost" onClick={handleCancel} disabled={busy}>
-              Cancel
-            </Button>
+            <Button onClick={handleCopy} icon={copied ? <Icon name="check" className="h-5 w-5" /> : undefined} label={copied ? 'Copied' : 'Copy code'} />
+            <Button onClick={handleCreate} isLoading={busy} label="New code" />
+            <Button variant="ghost" onClick={handleCancel} isDisabled={busy} label="Cancel" />
           </div>
-        </div>
+        </VStack>
       ) : (
-        <Button onClick={handleCreate} loading={busy} className="w-full">
-          Create invite code
-        </Button>
+        <Button variant="primary" width="100%" onClick={handleCreate} isLoading={busy} label="Create invite code" />
       )}
-    </div>
+    </VStack>
   );
 }

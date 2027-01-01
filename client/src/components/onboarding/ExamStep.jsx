@@ -1,13 +1,17 @@
 // Student onboarding step 1: which exam, and when?
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { updateSettings } from '../../api/settings.js';
 import { getFormErrors } from '../../api/client.js';
 import { daysUntil, todayIst } from '../../utils/format.js';
 import StepShell from './StepShell.jsx';
-import TextField from '../ui/TextField.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
+import Icon from '../ui/Icon.jsx';
 import ExamQuickPicks from '../syllabus/ExamQuickPicks.jsx';
+
+const errorStatus = (message) => (message ? { type: 'error', message } : undefined);
 
 export default function ExamStep({ settings, onDone }) {
   const [examName, setExamName] = useState(settings.examName || '');
@@ -40,36 +44,38 @@ export default function ExamStep({ settings, onDone }) {
 
   return (
     <StepShell step={1} title="What are you preparing for? 🎯" subtitle="We'll count down the days with you.">
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Alert tone="error">{error}</Alert>
-        <TextField
-          label="Exam name"
-          name="examName"
-          placeholder="e.g. JEE Main, NEET, Boards"
-          value={examName}
-          onChange={(e) => setExamName(e.target.value)}
-          error={fieldErrors.examName}
-          maxLength={60}
-         
-        />
-        <ExamQuickPicks value={examName} onPick={setExamName} disabled={saving} />
-        <TextField
-          label="Exam date"
-          name="examDate"
-          type="date"
-          min={todayIst()}
-          value={examDate}
-          onChange={(e) => setExamDate(e.target.value)}
-          error={fieldErrors.examDate}
-        />
-        {daysLeft !== null && daysLeft >= 0 && (
-          <p className="rounded-xl bg-brand-soft px-4 py-3 text-center text-ink">
-            📅 <strong>{daysLeft}</strong> {daysLeft === 1 ? 'day' : 'days'} to go. Let&apos;s make them count!
-          </p>
-        )}
-        <Button type="submit" size="lg" loading={saving} className="w-full">
-          Next
-        </Button>
+      <form onSubmit={handleSubmit} noValidate>
+        <VStack gap={4}>
+          <FormMessage text={error} />
+          <VStack gap={2}>
+            <TextInput
+              label="Exam name"
+              htmlName="examName"
+              placeholder="e.g. JEE Main, NEET, Boards"
+              value={examName}
+              onChange={setExamName}
+              status={errorStatus(fieldErrors.examName)}
+              maxLength={60}
+            />
+            <ExamQuickPicks value={examName} onPick={setExamName} disabled={saving} />
+          </VStack>
+          <TextInput
+            label="Exam date"
+            htmlName="examDate"
+            type="date" // the phone's own date picker
+            min={todayIst()}
+            value={examDate}
+            onChange={setExamDate}
+            status={errorStatus(fieldErrors.examDate)}
+          />
+          {daysLeft !== null && daysLeft >= 0 && (
+            <p className="rounded-(--radius-element) bg-(--color-accent-muted) px-4 py-3 text-center text-balance">
+              <Icon name="calendar" className="mr-1.5 inline h-5 w-5 align-[-0.2em] text-(--color-icon-accent)" />
+              <strong className="font-semibold">{daysLeft}</strong> {daysLeft === 1 ? 'day' : 'days'} to go. Let&apos;s make them count!
+            </p>
+          )}
+          <Button type="submit" variant="primary" size="lg" width="100%" isLoading={saving} label="Next" />
+        </VStack>
       </form>
     </StepShell>
   );

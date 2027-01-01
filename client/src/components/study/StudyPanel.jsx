@@ -1,16 +1,18 @@
 // The study area on the home screen. Three states:
-//   running → live timer ring + Pause/Resume/End + full screen (see RunningSession)
-//   locked  → he turned on "require a supporter" and none is linked yet (no Start button)
-//   idle    → subject chips + big round "Start Studying" button + Normal/Pomodoro switch
+//   running → live timer + Pause/Resume/End + full screen (see RunningSession), then today's goal
+//   locked  → today's goal + "Link a supporter": they turned on "require a supporter" and none is
+//             linked yet (no Start button)
+//   idle    → today's goal + subject chips + the big "Start Studying" button + Normal/Pomodoro switch
 //             (the chosen mode is remembered on this device)
 // After Stop, a popup (SessionSummaryDialog) shows the session, today's total and % of the daily goal.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Link } from '@astryxdesign/core/Link';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getErrorMessage } from '../../api/client.js';
-import Card from '../ui/Card.jsx';
-import Alert from '../ui/Alert.jsx';
-import Spinner from '../ui/Spinner.jsx';
-import SegmentedControl from '../ui/SegmentedControl.jsx';
 import SubjectPicker from './SubjectPicker.jsx';
 import RunningSession from './RunningSession.jsx';
 import SessionSummaryDialog from './SessionSummaryDialog.jsx';
@@ -41,11 +43,12 @@ function save(key, value) {
 }
 
 /**
+ * `goal` = today's goal (GoalCard): on top before you start, under the timer while it runs.
  * `settings` = the student's settings (Pomodoro lengths + sound), or null while loading.
  * `summary` = the result of the last Stop (null = popup closed); kept by HomePage, so the 11 PM day
  * summary can wait until this popup is closed.
  */
-export default function StudyPanel({ study, subjects, topicsOnly = false, settings, locked, onEditSubjects, summary, onSummary }) {
+export default function StudyPanel({ goal, study, subjects, topicsOnly = false, settings, locked, onEditSubjects, summary, onSummary }) {
   const [chosen, setChosen] = useState(() => readSaved(LAST_SUBJECT_KEY));
   const [mode, setMode] = useState(() => (readSaved(LAST_MODE_KEY) === 'pomodoro' ? 'pomodoro' : 'normal'));
   const pomodoro = settings?.pomodoro;
@@ -104,22 +107,24 @@ export default function StudyPanel({ study, subjects, topicsOnly = false, settin
     );
   } else if (locked) {
     body = (
-      <Card className="space-y-3 text-center" data-testid="study-locked">
-        <p className="text-3xl">🔒</p>
-        <p className="font-semibold text-ink">Link a supporter to start studying</p>
-        <p className="text-sm text-muted">
-          You turned on <strong>&ldquo;Require a supporter before studying&rdquo;</strong>. Invite someone, or turn it off
-          in Settings.
-        </p>
-        <Link to="/settings" className="inline-flex min-h-11 items-center rounded-2xl bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-strong">
-          Go to Settings
-        </Link>
-      </Card>
+      <VStack gap={3} hAlign="start" data-testid="study-locked">
+        <VStack gap={1}>
+          <Text type="large" as="p" display="block">
+            <Icon name="lock" className="mr-1.5 inline h-5 w-5 align-[-0.15em]" />
+            Link a supporter to start studying
+          </Text>
+          <Text as="p" display="block" color="secondary" textWrap="pretty">
+            You turned on <strong>&ldquo;Require a supporter before studying&rdquo;</strong>. Invite someone, or turn it off
+            in Settings.
+          </Text>
+        </VStack>
+        <Button variant="primary" href="/settings" label="Go to Settings" />
+      </VStack>
     );
   } else {
     body = (
-      <div className="space-y-4">
-        {/* "✏️ Edit", pinned at the right end of the chip row, opens a popup to reorder / change the list. */}
+      <VStack gap={4}>
+        {/* "Edit", pinned at the right end of the chip row, opens a popup to reorder / change the list. */}
         <SubjectPicker
           subjects={subjects}
           value={selectedSubject}
@@ -128,69 +133,74 @@ export default function StudyPanel({ study, subjects, topicsOnly = false, settin
           disabled={study.busy}
           end={
             onEditSubjects && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={onEditSubjects}
-                disabled={study.busy}
+                isDisabled={study.busy}
                 data-testid="edit-subjects"
-                aria-label={topicsOnly ? 'Edit topics' : 'Edit subjects'}
-                className="flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-sm font-semibold whitespace-nowrap text-accent ring-1 ring-line ring-inset hover:bg-surface-2 disabled:opacity-60"
+                label={topicsOnly ? 'Edit topics' : 'Edit subjects'}
+                icon={<Icon name="settings" className="h-4 w-4" />}
               >
-                <Icon name="settings" className="h-4 w-4" /> Edit
-              </button>
+                Edit
+              </Button>
             )
           }
         />
 
-        {/* The big round button, with a soft halo around it like the design. */}
-        <div className="flex justify-center">
-          <div className="rounded-full bg-accent-soft/30 p-2.5">
-            <button
-              type="button"
-              onClick={handleStart}
-              disabled={!selectedSubject || study.busy}
-              className="flex h-36 w-36 flex-col items-center justify-center gap-1 rounded-full bg-brand text-white shadow-lg shadow-brand/30 transition hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-60"
-            >
-              {study.busy ? (
-                <Spinner className="h-7 w-7" />
-              ) : (
-                <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden="true">
-                  <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-                </svg>
-              )}
-              <span className="text-lg leading-tight font-bold">
-                Start
-                <br />
-                Studying
-              </span>
-            </button>
-          </div>
-        </div>
+        <Button
+          variant="primary"
+          size="lg"
+          width="100%"
+          onClick={handleStart}
+          isDisabled={!selectedSubject}
+          isLoading={study.busy}
+          label="Start Studying"
+          icon={
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+            </svg>
+          }
+        />
 
-        <div className="space-y-1.5">
-          <SegmentedControl label="Timer mode" options={MODES} value={mode} onChange={setMode} size="sm" className="mx-auto max-w-xs" />
+        <VStack gap={2}>
+          <SegmentedControl label="Timer mode" layout="fill" value={mode} onChange={setMode}>
+            {MODES.map((option) => (
+              <SegmentedControlItem key={option.value} value={option.value} label={option.label} />
+            ))}
+          </SegmentedControl>
           {mode === 'pomodoro' && pomodoro && (
-            <p className="text-center text-xs text-muted">
+            <Text as="p" display="block" type="supporting" color="secondary" textWrap="pretty">
               {pomodoro.focusMinutes} min focus · {pomodoro.shortBreakMinutes} min break · long break every {pomodoro.roundsBeforeLongBreak} rounds ·{' '}
-              <Link to="/settings" className="font-semibold text-accent">
+              <Link href="/settings" type="inherit" weight="semibold" hasUnderline>
                 change
               </Link>
-            </p>
+            </Text>
           )}
-        </div>
-      </div>
+        </VStack>
+      </VStack>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <VStack gap={6}>
       {summary && !study.activeSession && <SessionSummaryDialog summary={summary} onClose={() => onSummary(null)} />}
       {/* Auto-stopped while the app was closed or in the background: say why the timer is gone. */}
       {!summary && study.endedElsewhere && !study.activeSession && (
         <SessionSummaryDialog summary={study.endedElsewhere} onClose={study.clearEndedElsewhere} />
       )}
-      <Alert tone="error">{error}</Alert>
-      {body}
-    </div>
+      {error && <Banner role="alert" status="error" title={error} />}
+      {study.activeSession ? (
+        <>
+          {body}
+          {goal}
+        </>
+      ) : (
+        <>
+          {goal}
+          {body}
+        </>
+      )}
+    </VStack>
   );
 }

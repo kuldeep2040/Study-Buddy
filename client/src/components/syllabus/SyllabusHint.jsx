@@ -1,18 +1,21 @@
 // Shown above the (still empty) subject sections when no exam switches on a built-in list.
 import { useNavigate } from 'react-router-dom';
-import Card from '../ui/Card.jsx';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 
 export default function SyllabusHint() {
   const navigate = useNavigate();
   return (
-    <Card className="text-sm text-muted" data-testid="syllabus-hint">
-      <p>
-        Your subjects are below: add chapters to each. Preparing for JEE, NEET or a DSA interview? Add it as an exam (e.g. “JEE Main”) and the
-        full list appears here.
-      </p>
-      <button type="button" onClick={() => navigate('/settings', { state: { open: 'exams' } })} className="-mb-2 min-h-11 font-semibold text-accent">
-        Go to my exams
-      </button>
+    <Card data-testid="syllabus-hint">
+      <VStack gap={3} hAlign="start">
+        <Text as="p" display="block" color="secondary" textWrap="pretty">
+          Your subjects are below: add chapters to each. Preparing for JEE, NEET or a DSA interview? Add it as an exam (e.g. “JEE Main”) and the
+          full list appears here.
+        </Text>
+        <Button label="Go to my exams" onClick={() => navigate('/settings', { state: { open: 'exams' } })} />
+      </VStack>
     </Card>
   );
 }

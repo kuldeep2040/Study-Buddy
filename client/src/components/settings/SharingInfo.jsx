@@ -1,5 +1,6 @@
 // Plain-language list of exactly what linked supporters can and can't see. (Transparency principle.)
 // ⚠️ If a future feature shares something new, it MUST be added here.
+import Icon from '../ui/Icon.jsx';
 
 const CAN = [
   'When you are studying: the subject and how long it has been running',
@@ -18,7 +19,7 @@ const CAN = [
 
 // Things supporters can DO (not data they see). Boosts: owner's decision 2026-12-10.
 const CAN_DO = [
-  'Send you boosts: short encouraging messages (at most 10 a day each) that appear on your Home screen',
+  'Send you boosts: short encouraging messages (at most 10 a day each) that appear on your Home screen and under the bell',
   'When you reply to a boost (❤️ Thanks, 👍 Okay or your own words), that supporter sees your reply in the app and on Telegram',
 ];
 
@@ -28,35 +29,27 @@ const CANNOT = [
   'See anything after they stop following you',
 ];
 
+function IconList({ icon, color, items }) {
+  return (
+    <ul className="grid gap-2 text-sm">
+      {items.map((item) => (
+        <li key={item} className="flex gap-2">
+          <Icon name={icon} className={`mt-0.5 h-4 w-4 shrink-0 ${color}`} />
+          <span className="min-w-0">{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function SharingInfo() {
   return (
-    <div>
-      <ul className="space-y-2 text-sm text-ink-soft">
-        {CAN.map((item) => (
-          <li key={item} className="flex gap-2">
-            <span aria-hidden="true">✅</span>
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
-      <h3 className="mt-4 text-sm font-semibold text-ink">They can also:</h3>
-      <ul className="mt-2 space-y-2 text-sm text-ink-soft">
-        {CAN_DO.map((item) => (
-          <li key={item} className="flex gap-2">
-            <span aria-hidden="true">💪</span>
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
-      <h3 className="mt-4 text-sm font-semibold text-ink">They can&apos;t:</h3>
-      <ul className="mt-2 space-y-2 text-sm text-ink-soft">
-        {CANNOT.map((item) => (
-          <li key={item} className="flex gap-2">
-            <span aria-hidden="true">🚫</span>
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="grid gap-3">
+      <IconList icon="check" color="text-(--color-icon-accent)" items={CAN} />
+      <h3 className="mt-2 font-semibold">They can also:</h3>
+      <IconList icon="bolt" color="text-(--color-text-warning)" items={CAN_DO} />
+      <h3 className="mt-2 font-semibold">They can&apos;t:</h3>
+      <IconList icon="close" color="text-(--color-icon-secondary)" items={CANNOT} />
     </div>
   );
 }

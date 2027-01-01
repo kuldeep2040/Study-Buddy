@@ -1,10 +1,11 @@
 // Forgot password, step 1: "email me a code".
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { requestResetCode } from '../../api/auth.js';
 import { getFormErrors } from '../../api/client.js';
-import TextField from '../ui/TextField.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
 
 /** onSent(): the code was asked for. onHaveCode(): skip to step 2 with a code from before. */
 export default function RequestCodeForm({ email, onEmailChange, onSent, onHaveCode }) {
@@ -34,29 +35,29 @@ export default function RequestCodeForm({ email, onEmailChange, onSent, onHaveCo
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate data-testid="request-code">
-      <Alert tone="error">{error}</Alert>
-      <TextField
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
-        inputMode="email"
-        value={email}
-        onChange={(event) => {
-          onEmailChange(event.target.value);
-          setEmailError('');
-        }}
-        error={emailError}
-        required
-      />
-      <Button type="submit" size="lg" loading={sending} className="w-full">
-        Email me a code
-      </Button>
-      {/* Phones may close the app while you read the email; this brings you back to step 2. */}
-      <Button variant="ghost" type="button" onClick={handleHaveCode} className="w-full">
-        I already have a code
-      </Button>
+    <form onSubmit={handleSubmit} noValidate data-testid="request-code">
+      <VStack gap={4}>
+        <FormMessage text={error} />
+        <TextInput
+          label="Email"
+          htmlName="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
+          onChange={(value) => {
+            onEmailChange(value);
+            setEmailError('');
+          }}
+          status={emailError ? { type: 'error', message: emailError } : undefined}
+          required
+        />
+        <VStack gap={2}>
+          <Button type="submit" variant="primary" size="lg" width="100%" isLoading={sending} label="Email me a code" />
+          {/* Phones may close the app while you read the email; this brings you back to step 2. */}
+          <Button variant="ghost" width="100%" onClick={handleHaveCode} label="I already have a code" />
+        </VStack>
+      </VStack>
     </form>
   );
 }

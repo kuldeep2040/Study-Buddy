@@ -2,12 +2,13 @@
 // Current password + new password twice. On success the server logs out every OTHER device and
 // gives this one a fresh login, so the user stays right here.
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { VStack } from '@astryxdesign/core/VStack';
 import { changePassword } from '../../api/auth.js';
 import { getFormErrors } from '../../api/client.js';
 import { getDeviceSubscription } from '../../utils/push.js';
-import TextField from '../ui/TextField.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import FormMessage from '../ui/FormMessage.jsx';
+import PasswordField from '../ui/PasswordField.jsx';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -69,49 +70,25 @@ export default function ChangePasswordForm({ email }) {
     }
   }
 
+  const field = (name, label, props) => (
+    <PasswordField label={label} htmlName={name} value={form[name]} onChange={(value) => setField(name, value)} error={fieldErrors[name]} {...props} />
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate data-testid="change-password">
-      <p className="text-sm text-muted">
-        Changing your password logs you out on all your other phones and computers. You stay logged in here.
-      </p>
-      {/* Hidden username: lets password managers know which account this new password belongs to. */}
-      <input type="email" name="username" autoComplete="username" value={email || ''} readOnly hidden />
-      <Alert tone="success">{done && "✅ Password changed. You've been logged out on your other devices."}</Alert>
-      <Alert tone="error">{error}</Alert>
-      <TextField
-        label="Current password"
-        name="currentPassword"
-        type="password"
-        autoComplete="current-password"
-        value={form.currentPassword}
-        onChange={(e) => setField('currentPassword', e.target.value)}
-        error={fieldErrors.currentPassword}
-        maxLength={200}
-      />
-      <TextField
-        label="New password"
-        name="newPassword"
-        type="password"
-        autoComplete="new-password"
-        hint="At least 8 characters."
-        value={form.newPassword}
-        onChange={(e) => setField('newPassword', e.target.value)}
-        error={fieldErrors.newPassword}
-        maxLength={72}
-      />
-      <TextField
-        label="Confirm new password"
-        name="confirmPassword"
-        type="password"
-        autoComplete="new-password"
-        value={form.confirmPassword}
-        onChange={(e) => setField('confirmPassword', e.target.value)}
-        error={fieldErrors.confirmPassword}
-        maxLength={72}
-      />
-      <Button type="submit" loading={saving} className="w-full">
-        Change password
-      </Button>
+    <form onSubmit={handleSubmit} noValidate data-testid="change-password">
+      <VStack gap={4}>
+        <p className="text-sm text-(--color-text-secondary)">
+          Changing your password logs you out on all your other phones and computers. You stay logged in here.
+        </p>
+        {/* Hidden username: lets password managers know which account this new password belongs to. */}
+        <input type="email" name="username" autoComplete="username" value={email || ''} readOnly hidden />
+        <FormMessage tone="success" text={done && "Password changed. You've been logged out on your other devices."} />
+        <FormMessage text={error} />
+        {field('currentPassword', 'Current password', { autoComplete: 'current-password', maxLength: 200 })}
+        {field('newPassword', 'New password', { autoComplete: 'new-password', hint: 'At least 8 characters.', maxLength: 72 })}
+        {field('confirmPassword', 'Confirm new password', { autoComplete: 'new-password', maxLength: 72 })}
+        <Button type="submit" variant="primary" width="100%" isLoading={saving} label="Change password" />
+      </VStack>
     </form>
   );
 }

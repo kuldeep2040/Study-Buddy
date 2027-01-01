@@ -1,11 +1,12 @@
-// A slim progress bar: done (green), needs revision (teal), in progress (yellow), the rest empty.
-export default function SyllabusBar({ counts, className = 'h-2' }) {
-  const part = (n) => (counts.total ? `${(n / counts.total) * 100}%` : '0%');
+// A slim progress bar, one blue in three strengths: done (full), needs revision (middle),
+// in progress (light), the rest empty. Decoration: the same numbers are always written next to it.
+export default function SyllabusBar({ counts }) {
+  const part = (n) => ({ width: counts.total ? `${(n / counts.total) * 100}%` : '0%' });
   return (
-    <div className={`flex overflow-hidden rounded-full bg-surface-2 ${className}`} aria-hidden="true">
-      <div className="bg-success" style={{ width: part(counts.done) }} />
-      <div className="bg-accent-soft" style={{ width: part(counts.needsRevision) }} />
-      <div className="bg-warn-line" style={{ width: part(counts.inProgress) }} />
+    <div className="flex h-2 w-full overflow-hidden rounded-full bg-(--color-track)" aria-hidden="true">
+      <div className="bg-(--color-icon-accent)" style={part(counts.done)} />
+      <div className="bg-(--color-icon-accent)/65" style={part(counts.needsRevision)} />
+      <div className="bg-(--color-icon-accent)/35" style={part(counts.inProgress)} />
     </div>
   );
 }

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { useAuth } from '../hooks/useAuth.js';
 import { getFormErrors } from '../api/client.js';
 import AuthLayout from '../components/layout/AuthLayout.jsx';
-import TextField from '../components/ui/TextField.jsx';
-import Button from '../components/ui/Button.jsx';
-import Alert from '../components/ui/Alert.jsx';
+import AuthLink from '../components/auth/AuthLink.jsx';
+import FormMessage from '../components/ui/FormMessage.jsx';
+import PasswordField from '../components/ui/PasswordField.jsx';
 import { takeLogoutReason } from '../utils/logoutReason.js';
 
 export default function LoginPage() {
@@ -19,8 +21,7 @@ export default function LoginPage() {
   // Shown once, e.g. "Your password was changed, so you were logged out here." (read on first render)
   const [logoutReason] = useState(takeLogoutReason);
 
-  function updateField(event) {
-    const { name, value } = event.target;
+  function setField(name, value) {
     setForm((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => ({ ...current, [name]: undefined })); // clear that field's error as they type
   }
@@ -49,47 +50,42 @@ export default function LoginPage() {
       footer={
         <>
           New here?{' '}
-          <Link to="/signup" className="font-semibold text-accent hover:underline">
-            Create an account
-          </Link>
+          <AuthLink to="/signup">Create an account</AuthLink>
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Alert tone="info">{!error && logoutReason}</Alert>
-        <Alert tone="error">{error}</Alert>
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          value={form.email}
-          onChange={updateField}
-          error={fieldErrors.email}
-          required
-        />
-        <TextField
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          value={form.password}
-          onChange={updateField}
-          error={fieldErrors.password}
-          required
-        />
-        {/* Keeps the email they already typed */}
-        <Link
-          to="/forgot-password"
-          state={{ email: form.email }}
-          className="-mt-2 mb-1 ml-auto flex min-h-11 w-fit items-center text-sm font-semibold text-accent hover:underline"
-        >
-          Forgot password?
-        </Link>
-        <Button type="submit" size="lg" loading={submitting} className="w-full">
-          Log in
-        </Button>
+      <form onSubmit={handleSubmit} noValidate>
+        <VStack gap={4}>
+          <FormMessage tone="info" text={!error && logoutReason} />
+          <FormMessage text={error} />
+          <TextInput
+            label="Email"
+            htmlName="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={form.email}
+            onChange={(value) => setField('email', value)}
+            status={fieldErrors.email ? { type: 'error', message: fieldErrors.email } : undefined}
+            required
+          />
+          <PasswordField
+            label="Password"
+            htmlName="password"
+            autoComplete="current-password"
+            value={form.password}
+            onChange={(value) => setField('password', value)}
+            error={fieldErrors.password}
+            required
+          />
+          {/* Keeps the email they already typed */}
+          <div className="-my-2 text-right">
+            <AuthLink to="/forgot-password" state={{ email: form.email }}>
+              Forgot password?
+            </AuthLink>
+          </div>
+          <Button type="submit" variant="primary" size="lg" width="100%" isLoading={submitting} label="Log in" />
+        </VStack>
       </form>
     </AuthLayout>
   );

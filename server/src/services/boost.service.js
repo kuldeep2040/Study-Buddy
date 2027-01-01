@@ -10,6 +10,7 @@ import * as telegram from './telegram.service.js';
 import { pushBoostReceived } from './studentPush.service.js';
 
 const UNSEEN_LIST_SIZE = 10;
+const REPLIES_SHOWN_MS = 24 * 60 * 60 * 1000; // the supporter's card shows replies of the last day
 
 function inBackground(promise) {
   promise.catch((error) => console.error(`[background] ${error.message}`));
@@ -52,21 +53,41 @@ export async function createBoost({ supporterId, studentId, preset = null, text 
   };
 }
 
-/** The student's boosts that are still waiting to be seen (newest first) + how many in total. */
+// What the student gets to see of a boost (never the raw document).
+const toStudentView = (boost) => ({
+  id: boost._id.toString(),
+  text: boost.text,
+  supporterName: boost.supporterId?.name ?? 'A supporter', // supporter account may have been deleted
+  createdAt: boost.createdAt,
+});
+
+/**
+ * The student's boosts that are still waiting to be seen (newest first) + how many in total.
+ * latestId = the last boost sent, seen or not: Home shows only that one, and only while it's waiting.
+ */
 export async function listUnseenBoosts(student) {
   const filter = { studentId: student.id, seenAt: null };
-  const [boosts, total] = await Promise.all([
+  const [boosts, total, latest] = await Promise.all([
     Boost.find(filter).sort({ createdAt: -1 }).limit(UNSEEN_LIST_SIZE).populate('supporterId', 'name').lean(),
     Boost.countDocuments(filter),
+    Boost.findOne({ studentId: student.id }).sort({ createdAt: -1 }).select('_id').lean(),
   ]);
+  return { boosts: boosts.map(toStudentView), total, latestId: latest?._id.toString() ?? null };
+}
+
+/** Boosts the student already answered or hid (newest first), each with their own reply (or null). */
+export async function listEarlierBoosts(student, limit) {
+  const boosts = await Boost.find({ studentId: student.id, seenAt: { $ne: null } })
+    .sort({ createdAt: -1 })
+    .limit(limit + 1) // one extra, only to know whether there are more
+    .populate('supporterId', 'name')
+    .lean();
   return {
-    boosts: boosts.map((b) => ({
-      id: b._id.toString(),
-      text: b.text,
-      supporterName: b.supporterId?.name ?? 'A supporter', // supporter account may have been deleted
-      createdAt: b.createdAt,
+    boosts: boosts.slice(0, limit).map((boost) => ({
+      ...toStudentView(boost),
+      reply: boost.reply?.text ?? (boost.thankedAt ? BOOST_REPLIES.thanks : null), // thankedAt: before replies existed
     })),
-    total,
+    hasMore: boosts.length > limit,
   };
 }
 
@@ -120,10 +141,11 @@ export async function thankBoost(student, boostId, now = new Date()) {
 /**
  * The student's latest replies to THIS supporter's boosts (for the supporter's boost card).
  * Only what the student chose to send back — never whether a boost was seen or hidden.
- * Boosts are auto-deleted a day after being seen (TTL), so this covers about the last day.
+ * Only the last day: the card is about now, the boosts themselves are kept longer for the student.
  */
-export async function listRepliesForSupporter(supporterId, studentId, limit = 5) {
-  const boosts = await Boost.find({ supporterId, studentId, $or: [{ reply: { $ne: null } }, { thankedAt: { $ne: null } }] })
+export async function listRepliesForSupporter(supporterId, studentId, limit = 5, now = new Date()) {
+  const since = new Date(now.getTime() - REPLIES_SHOWN_MS);
+  const boosts = await Boost.find({ supporterId, studentId, $or: [{ 'reply.at': { $gte: since } }, { thankedAt: { $gte: since } }] })
     .sort({ updatedAt: -1 })
     .limit(limit)
     .select('text reply thankedAt')

@@ -1,14 +1,18 @@
 // "Add a chapter": pick a subject (syllabus subjects + your subjects, or type a new one) and a name.
 // Stays open after saving, so several chapters can be added in a row.
 import { useState } from 'react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getFormErrors } from '../../api/client.js';
 import { unitWords } from '../../utils/syllabus.js';
-import ChipPicker from '../tests/ChipPicker.jsx';
-import TextField from '../ui/TextField.jsx';
-import Button from '../ui/Button.jsx';
-import Alert from '../ui/Alert.jsx';
+import SubjectPicker from '../study/SubjectPicker.jsx';
 
-const OTHER = '__other__';
+const OTHER = '+ Other subject'; // the last chip: type a new subject
+
+const errorStatus = (message) => (message ? { type: 'error', message } : undefined);
 
 export default function AddChapterForm({ subjects, initialSubject, unitOf = () => undefined, onSave, onClose }) {
   // null = not picked yet: follow the list (it may still be loading when the form opens).
@@ -24,7 +28,7 @@ export default function AddChapterForm({ subjects, initialSubject, unitOf = () =
 
   const typing = subject === OTHER;
   const words = unitWords(typing ? undefined : unitOf(subject)); // "Question" in a DSA section
-  const options = [...subjects.map((s) => ({ value: s, label: s })), { value: OTHER, label: '+ Other subject' }];
+  const chips = [...subjects.map((s) => ({ id: s, name: s })), { id: OTHER, name: OTHER, noDot: true }];
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -39,7 +43,7 @@ export default function AddChapterForm({ subjects, initialSubject, unitOf = () =
     setFieldErrors({});
     try {
       await onSave({ subject: finalSubject, name: name.trim() });
-      setAdded(`Added “${name.trim()}” ✓`);
+      setAdded(`Added “${name.trim()}”`);
       setAddedAny(true);
       setName('');
     } catch (err) {
@@ -52,34 +56,34 @@ export default function AddChapterForm({ subjects, initialSubject, unitOf = () =
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3" noValidate data-testid="add-chapter-form">
-      <div>
-        <p className="mb-1.5 text-sm font-medium text-ink-soft">Subject</p>
-        {subjects.length > 0 && <ChipPicker label="Subject" options={options} value={subject} onChange={setPicked} disabled={busy} />}
-      </div>
-      {typing && (
-        <TextField label="New subject" name="subject" maxLength={30} placeholder="e.g. English" value={otherSubject} onChange={(e) => setOtherSubject(e.target.value)} error={fieldErrors.subject} />
-      )}
-      <TextField
-        label={words.One}
-        name="chapterName"
-        maxLength={80}
-        placeholder={words.one === 'question' ? 'e.g. Two Sum' : 'e.g. Mathematical Induction'}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        error={fieldErrors.name}
-        autoFocus
-      />
-      <Alert tone="error">{error}</Alert>
-      <Alert tone="success">{added}</Alert>
-      <div className="flex gap-2">
-        <Button type="submit" className="flex-1" loading={busy}>
-          Add {words.one}
-        </Button>
-        <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-          {addedAny ? 'Done' : 'Cancel'}
-        </Button>
-      </div>
+    <form onSubmit={handleSubmit} noValidate data-testid="add-chapter-form">
+      <VStack gap={4}>
+        {subjects.length > 0 && (
+          <VStack gap={2}>
+            <Text type="label">Subject</Text>
+            <SubjectPicker subjects={chips} value={subject} onChange={setPicked} disabled={busy} />
+          </VStack>
+        )}
+        {typing && (
+          <TextInput label="New subject" htmlName="subject" maxLength={30} placeholder="e.g. English" value={otherSubject} onChange={setOtherSubject} status={errorStatus(fieldErrors.subject)} />
+        )}
+        <TextInput
+          label={words.One}
+          htmlName="chapterName"
+          maxLength={80}
+          placeholder={words.one === 'question' ? 'e.g. Two Sum' : 'e.g. Mathematical Induction'}
+          value={name}
+          onChange={setName}
+          status={errorStatus(fieldErrors.name)}
+          hasAutoFocus
+        />
+        {error && <Banner role="alert" status="error" title={error} />}
+        {added && <Banner role="status" status="success" title={added} />}
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" className="flex-1" isLoading={busy} label={`Add ${words.one}`} />
+          <Button onClick={onClose} isDisabled={busy} label={addedAny ? 'Done' : 'Cancel'} />
+        </div>
+      </VStack>
     </form>
   );
 }

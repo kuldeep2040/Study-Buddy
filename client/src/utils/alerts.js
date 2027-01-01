@@ -58,8 +58,8 @@ export async function notify(title, body) {
     if (!('Notification' in window) || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
     // Android Chrome only allows notifications through the service worker.
     const registration = await navigator.serviceWorker?.getRegistration();
-    if (registration) await registration.showNotification(title, { body, icon: '/pwa-192x192.png', badge: '/notification-badge.png', tag: 'study-buddy-timer' });
-    else new Notification(title, { body, icon: '/pwa-192x192.png' });
+    if (registration) await registration.showNotification(title, { body, icon: '/Logos/app/icon-192.png', badge: '/notification-badge.png', tag: 'study-buddy-timer' });
+    else new Notification(title, { body, icon: '/Logos/app/icon-192.png' });
   } catch {
     /* ignore */
   }
