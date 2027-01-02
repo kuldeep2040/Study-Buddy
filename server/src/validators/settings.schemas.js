@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROLES } from '../models/User.js';
 import { dateString } from './common.schemas.js';
 
 const wholeMinutes = (label, min, max) =>
@@ -7,6 +8,9 @@ const wholeMinutes = (label, min, max) =>
     .int({ error: `${label} must be whole minutes` })
     .min(min, { error: `${label} must be at least ${min} minutes` })
     .max(max, { error: `${label} can be at most ${max} minutes` });
+
+// Which profile's setup is finished. Left out = the one chosen at signup.
+export const completeOnboardingSchema = z.object({ profile: z.enum(ROLES).optional() });
 
 // PATCH: every field is optional, but at least one must be sent. Unknown fields are dropped.
 export const updateSettingsSchema = z

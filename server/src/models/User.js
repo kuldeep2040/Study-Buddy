@@ -1,5 +1,7 @@
-// A person who can log in — either a student or a supporter (one users collection for both).
+// A person who can log in: a student, a supporter, or both (one users collection for everyone).
+// How the two profiles work: utils/profiles.js.
 import mongoose from 'mongoose';
+import { readyRolesOf, rolesOf } from '../utils/profiles.js';
 
 export const ROLES = ['student', 'supporter'];
 
@@ -12,7 +14,10 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true, select: false },
     // Chosen at signup. `immutable` = Mongoose refuses to change it after the user is created.
     role: { type: String, enum: ROLES, required: true, immutable: true },
-    // Set when the user finishes (or skips through) onboarding. null = show onboarding.
+    // Only once a second profile was added (then: both). Missing = just `role`.
+    roles: { type: [{ type: String, enum: ROLES }], default: undefined },
+    secondProfileReadyAt: { type: Date, default: null },
+    // Set when the user finishes (or skips through) the onboarding of `role`. null = show onboarding.
     onboardingCompletedAt: { type: Date, default: null },
     // "Log out everywhere": every login token carries this number (as `v`). Changing the password
     // adds 1, so every token made before that no longer matches and requireAuth rejects it.
@@ -31,6 +36,8 @@ const userSchema = new mongoose.Schema(
         delete ret.passwordHash; // belt and braces
         delete ret.tokenVersion; // internal, the browser never needs it
         ret.onboardingCompleted = Boolean(ret.onboardingCompletedAt);
+        ret.roles = rolesOf(doc);
+        ret.readyRoles = readyRolesOf(doc);
         return ret;
       },
     },

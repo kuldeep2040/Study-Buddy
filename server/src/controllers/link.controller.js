@@ -13,7 +13,7 @@ export async function listMine(req, res) {
   res.json(await linkService.listStudentLinks(req.user));
 }
 
-// Supporter
+// Supporter, or a student who becomes one with this code
 export async function redeem(req, res) {
   let result;
   try {
@@ -23,16 +23,16 @@ export async function redeem(req, res) {
     if (error?.statusCode === 400 || error?.statusCode === 409) noteSecurity(req, 'invite-redeem-failed');
     throw error;
   }
+  if (result.user) noteSecurity(req, 'profile-added', { profile: 'supporter' }, 'info');
   noteSecurity(req, 'link-started', { link: result.linkId, student: result.student?.id }, 'info');
   res.status(201).json(result);
 }
 
 // Either side
 export async function end(req, res) {
-  const result = await linkService.endLink(req.user, req.valid.params.linkId);
-  const event = req.user.role === 'student' ? 'invite-cancelled' : 'link-ended';
-  noteSecurity(req, event, { link: req.valid.params.linkId }, 'info');
-  res.json(result);
+  const { ended, message } = await linkService.endLink(req.user, req.valid.params.linkId);
+  noteSecurity(req, ended === 'invite' ? 'invite-cancelled' : 'link-ended', { link: req.valid.params.linkId }, 'info');
+  res.json({ message });
 }
 export async function dismissNotice(req, res) {
   res.json(await linkService.dismissNotice(req.user, req.valid.params.linkId));

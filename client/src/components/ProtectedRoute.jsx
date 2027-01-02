@@ -1,15 +1,16 @@
 // Route guard for private pages.
 //   Not logged in         → /login (and remember where they wanted to go)
 //   Onboarding not done   → /onboarding
-//   Wrong role            → their own home (a supporter opening "/" lands on "/supporter")
+//   Profile they don't have → their own home (a supporter opening "/" lands on "/supporter")
 //   Otherwise             → show the page (<Outlet /> = the nested route's element)
 // NOTE: this is for a nice user experience only. Real security is on the SERVER, which checks
-// the role and links on every request.
+// the profile and links on every request.
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
-import { homePathFor } from '../utils/roles.js';
+import { profilesOf, startPathFor } from '../utils/roles.js';
 
-export default function ProtectedRoute({ allowedRoles }) {
+// `profile`: 'student' | 'supporter'; left out = any logged-in user.
+export default function ProtectedRoute({ profile }) {
   const { user } = useAuth();
   const location = useLocation();
 
@@ -21,8 +22,8 @@ export default function ProtectedRoute({ allowedRoles }) {
     return <Navigate to="/onboarding" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={homePathFor(user.role)} replace />;
+  if (profile && !profilesOf(user).includes(profile)) {
+    return <Navigate to={startPathFor(user)} replace />;
   }
 
   return <Outlet />;

@@ -150,6 +150,7 @@ export default function SettingsPage() {
           <VStack gap={3}>
             <p className="text-sm text-(--color-text-secondary)">
               They sign up as a <strong className="font-semibold">supporter</strong> and enter your code. They&apos;re linked right away.
+              If they already study here, they tap their profile icon → <strong className="font-semibold">Add supporter profile</strong>.
             </p>
             <InviteCodeCard
               pendingInvite={pendingInvite}

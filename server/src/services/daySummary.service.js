@@ -11,6 +11,7 @@ import { PushSubscription } from '../models/PushSubscription.js';
 import { Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
 import { pushEnabled } from '../config/env.js';
+import { rolesOf } from '../utils/profiles.js';
 import { toIstDateString } from '../utils/time.js';
 import { buildDaySummary, isDaySummaryTime, minutesUntilIstMidnight } from '../utils/daySummary.js';
 import { getActiveSession } from './session.service.js';
@@ -37,8 +38,8 @@ export async function sendDaySummaries(now = new Date(), { onlyUserIds } = {}) {
   let sent = 0;
   for (const { userId } of candidates) {
     try {
-      const user = await User.findById(userId).select('name role').lean();
-      if (user?.role !== 'student') continue;
+      const user = await User.findById(userId).select('name role roles').lean();
+      if (!user || !rolesOf(user).includes('student')) continue;
       const student = { id: userId.toString(), name: user.name };
 
       // Reading the running session also auto-stops it if it's over the limit (normal lazy rule).

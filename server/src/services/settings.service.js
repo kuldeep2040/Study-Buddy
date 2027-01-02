@@ -1,6 +1,6 @@
 // The student's settings: exam, daily goal, "require a supporter", and onboarding.
 import { Settings } from '../models/Settings.js';
-import { User } from '../models/User.js';
+import { ROLES, User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { toIstDateString } from '../utils/time.js';
 import { Exam } from '../models/Exam.js';
@@ -65,14 +65,32 @@ export async function updateSettings(userId, changes) {
   return toSettingsView(settings, await getHeadlineExam(userId));
 }
 
-/** Marks onboarding as done. Students must have told us about their exam first. */
-export async function completeOnboarding(user) {
-  if (user.role === 'student') {
+/**
+ * Supporter → also a student: adds the student profile, so the student setup (exam, subjects, goal)
+ * may save things. It counts as ready only after completeOnboarding. Calling it again changes nothing.
+ */
+export async function addStudentProfile(user) {
+  if (!user.onboardingCompleted) throw new AppError(409, 'Please finish setting up your account first');
+  if (!user.roles.includes('student')) {
+    await getOrCreateSettings(user.id);
+    await User.updateOne({ _id: user.id }, { $set: { roles: ROLES } }); // the other one of two = both
+  }
+  return (await User.findById(user.id)).toJSON();
+}
+
+/**
+ * Marks the setup of one profile as done (default: the one chosen at signup). Students must have told
+ * us about their exam first.
+ */
+export async function completeOnboarding(user, profile = user.role) {
+  if (!user.roles.includes(profile)) throw new AppError(403, "You don't have this profile yet");
+  if (profile === 'student') {
     if (!(await Exam.exists({ userId: user.id }))) {
       throw new AppError(400, 'Please add your exam name and date first');
     }
   }
   // Only set it if it isn't set yet, so calling this twice keeps the FIRST completion time.
-  await User.updateOne({ _id: user.id, onboardingCompletedAt: null }, { $set: { onboardingCompletedAt: new Date() } });
+  const doneAt = profile === user.role ? 'onboardingCompletedAt' : 'secondProfileReadyAt';
+  await User.updateOne({ _id: user.id, [doneAt]: null }, { $set: { [doneAt]: new Date() } });
   return (await User.findById(user.id)).toJSON();
 }

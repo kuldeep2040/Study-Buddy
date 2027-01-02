@@ -13,6 +13,8 @@ export function whatsappInviteUrl({ code, examName }) {
     `1. Open ${appUrl}/signup and sign up as a *Supporter*`,
     `2. Enter my invite code: *${prettyCode(code)}*`,
     '',
+    'Already studying on Study Buddy? Tap your profile icon → Add supporter profile, and enter the code.',
+    '',
     'The code works once, for 24 hours.',
   ].join('\n');
   return `https://wa.me/?text=${encodeURIComponent(text)}`;

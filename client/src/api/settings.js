@@ -13,8 +13,14 @@ export async function updateSettings(changes) {
   return data.settings;
 }
 
-/** Any role. → the updated user (with onboardingCompleted: true) */
-export async function completeOnboarding() {
-  const { data } = await api.post('/onboarding/complete');
+/** A supporter who studies too: adds the student profile (ready after its setup). Safe to call again. → the user */
+export async function addStudentProfile() {
+  const { data } = await api.post('/onboarding/student-profile');
+  return data.user;
+}
+
+/** The setup of this profile ('student' | 'supporter') is finished. → the updated user */
+export async function completeOnboarding(profile) {
+  const { data } = await api.post('/onboarding/complete', { profile });
   return data.user;
 }

@@ -42,6 +42,7 @@ export default function RolePicker({ value, onChange, error }) {
           </SelectableCard>
         ))}
       </SelectableCardGroup>
+      <p className="text-sm text-(--color-text-secondary)">Both? Pick one now, you can add the other later in the profile menu.</p>
       {error && <FieldStatus type="error" message={error} variant="detached" />}
     </div>
   );

@@ -16,10 +16,9 @@ linkRouter.use(requireAuth); // everything here needs a login
 linkRouter.post('/invite', requireRole('student'), linkController.createInvite);
 linkRouter.get('/', requireRole('student'), linkController.listMine);
 
-// Supporter
+// Anyone logged in: for a student, the first code that works adds the supporter profile.
 linkRouter.post(
   '/redeem',
-  requireRole('supporter'),
   validate({ body: redeemSchema }),
   redeemLimit, // max 10 codes that don't work, per supporter, per hour
   linkController.redeem,

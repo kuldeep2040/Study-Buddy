@@ -31,7 +31,7 @@ export default function SupporterOnboarding() {
     setFinishing(true);
     setError('');
     try {
-      updateUser(await completeOnboarding()); // the route guard then opens the dashboard
+      updateUser(await completeOnboarding('supporter')); // the route guard then opens the dashboard
     } catch (err) {
       setError(getErrorMessage(err));
       setFinishing(false);

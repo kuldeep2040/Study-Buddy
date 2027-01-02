@@ -76,7 +76,7 @@ Full walkthrough: [`docs/push-notifications.md`](docs/push-notifications.md)
 
 - **Rate limiting** on login (per account **and** per IP), signup, change-password and invite codes. Only *failed* attempts count, and responses carry standard `RateLimit` / `Retry-After` headers. See [`docs/rate-limiting.md`](docs/rate-limiting.md).
 - **Cookie-based JWT auth**: `httpOnly`, `secure` in production, `sameSite=lax`. Changing your password revokes every other session through a `tokenVersion` check.
-- **Role-based access** (`student` / `supporter`) enforced on the server, with supporters limited to students they are actively linked to.
+- **Role-based access** (`student` / `supporter`, or both in one account with a profile switch) enforced on the server, with supporters limited to students they are actively linked to.
 - **Request validation** with Zod on every endpoint, plus **Helmet**, strict **CORS** and small JSON body limits.
 - **bcrypt** password hashing.
 - **SSRF protection** for push: only genuine push-service hosts (FCM, Mozilla, Apple, Windows) are accepted as endpoints.

@@ -15,6 +15,7 @@ const SignupPage = lazyPage(() => import('./pages/SignupPage.jsx'), 'guest');
 const ForgotPasswordPage = lazyPage(() => import('./pages/ForgotPasswordPage.jsx'), 'guest');
 const AppLayout = lazyPage(() => import('./components/layout/AppLayout.jsx'));
 const OnboardingPage = lazyPage(() => import('./pages/onboarding/OnboardingPage.jsx'));
+const AddStudentProfilePage = lazyPage(() => import('./pages/onboarding/AddStudentProfilePage.jsx'));
 const HomePage = lazyPage(() => import('./pages/HomePage.jsx'), 'student');
 const StatsPage = lazyPage(() => import('./pages/StatsPage.jsx'), 'student');
 const RevisePage = lazyPage(() => import('./pages/RevisePage.jsx'), 'student');
@@ -42,8 +43,13 @@ export default function App() {
             <Route path="/onboarding" element={<OnboardingPage />} />
           </Route>
 
-          {/* Students only */}
-          <Route element={<ProtectedRoute allowedRoles={['student']} />}>
+          {/* A supporter adding the student profile (one account, two profiles) */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/onboarding/student" element={<AddStudentProfilePage />} />
+          </Route>
+
+          {/* Student profile */}
+          <Route element={<ProtectedRoute profile="student" />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/stats" element={<StatsPage />} />
@@ -56,8 +62,8 @@ export default function App() {
             </Route>
           </Route>
 
-          {/* Supporters only */}
-          <Route element={<ProtectedRoute allowedRoles={['supporter']} />}>
+          {/* Supporter profile */}
+          <Route element={<ProtectedRoute profile="supporter" />}>
             <Route element={<AppLayout />}>
               <Route path="/supporter" element={<SupporterDashboardPage />} />
               <Route path="/supporter/students/:studentId" element={<StudentOverviewPage />} />
