@@ -1,5 +1,5 @@
 // Supporter's READ-ONLY view of one student. Always on top: the main tile (live status,
-// today vs goal, last session) and "Send a boost". The rest is in tabs (owner, 2026-12-14, "make it organised"):
+// today vs goal, last session), notifications On / Off and "Send a boost". The rest is in tabs (owner, 2026-12-14, "make it organised"):
 //   Overview (exam countdown, this week, Telegram, Stop following) · Calendar · Revision · Mock tests · History
 // If the link ended (e.g. stopped following on another device), the server answers 404 and we show a friendly message.
 import { useCallback, useMemo, useState } from 'react';
@@ -21,11 +21,12 @@ import Spinner from '../components/ui/Spinner.jsx';
 import Icon from '../components/ui/Icon.jsx';
 import HistoryList from '../components/history/HistoryList.jsx';
 import TabStatus from '../components/supporter/TabStatus.jsx';
+import NotificationStatus from '../components/supporter/NotificationStatus.jsx';
 import StudentHeader from '../components/supporter/StudentHeader.jsx';
 import TodayProgressCard from '../components/supporter/TodayProgressCard.jsx';
 import WeekCard from '../components/supporter/WeekCard.jsx';
 import TelegramUpdatesCard from '../components/supporter/TelegramUpdatesCard.jsx';
-import SendBoostCard from '../components/supporter/SendBoostCard.jsx';
+import SendBoostPopup from '../components/supporter/SendBoostPopup.jsx';
 import BoostReplies from '../components/supporter/BoostReplies.jsx';
 import StudentRevisions from '../components/supporter/StudentRevisions.jsx';
 import StudentMockTests from '../components/supporter/StudentMockTests.jsx';
@@ -113,20 +114,26 @@ export default function StudentOverviewPage() {
           {/* Always on top: who, what they're doing now, today, and the one thing you can DO (a boost). */}
           <StudentHeader name={student.name} />
           <TodayProgressCard student={student} serverTime={data.serverTime} receivedAt={receivedAt} />
+          <NotificationStatus on={student.notificationsOn} studentName={student.name} />
           <BoostReplies key={student.studentId} replies={student.boosts?.replies} studentId={student.studentId} studentName={student.name} />
-          {boostOpen ? (
-            <SendBoostCard studentId={student.studentId} studentName={student.name} boosts={student.boosts} onSent={refresh} onClose={() => setBoostOpen(false)} />
-          ) : (
-            <Button
-              variant="primary"
-              width="100%"
-              className={WRAPS}
-              onClick={() => setBoostOpen(true)}
-              data-testid="open-boost"
-              icon={<Icon name="bolt" className="h-5 w-5" />}
-              label={`Send ${student.name} a boost`}
-            />
-          )}
+          <Button
+            variant="primary"
+            width="100%"
+            className={WRAPS}
+            onClick={() => setBoostOpen(true)}
+            data-testid="open-boost"
+            icon={<Icon name="bolt" className="h-5 w-5" />}
+            label={`Send ${student.name} a boost`}
+          />
+          <SendBoostPopup
+            key={`boost-${student.studentId}`}
+            open={boostOpen}
+            studentId={student.studentId}
+            studentName={student.name}
+            boosts={student.boosts}
+            onSent={refresh}
+            onClose={() => setBoostOpen(false)}
+          />
 
           {/* The rest, split into tabs so the page isn't one endless scroll. Only the open tab is drawn (and polled). */}
           <PageTabs label="Sections" tabs={TABS} value={tab} onChange={setTab} idPrefix="student" />
@@ -143,7 +150,7 @@ export default function StudentOverviewPage() {
                 <TelegramUpdatesCard linkId={student.linkId} connected={student.telegramConnected} onChange={refresh} />
                 <p className="text-sm text-(--color-text-secondary)">
                   <Icon name="info" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />
-                  You only see study time, subjects, goal progress, streak, exams, the calendar, revision topics, mock tests and syllabus, read-only.{' '}
+                  You only see study time, subjects, goal progress, streak, exams, the calendar, revision topics, mock tests, syllabus and whether notifications are on, read-only.{' '}
                   {student.name} shared their invite code with you, and you can stop following any time.
                 </p>
                 <Button variant="ghost" width="100%" className={WRAPS} onClick={() => setStopping(true)} label={`Stop following ${student.name}`} />

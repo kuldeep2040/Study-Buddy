@@ -77,12 +77,17 @@ export default function SettingsPage() {
   const location = useLocation();
   // Came from the profile menu's "Invite a supporter": open that section and scroll to it.
   const openInvite = location.state?.open === 'invite';
+  const openNotifications = location.state?.open === 'notifications'; // from the line on Home
   const autoCreateInvite = openInvite && !alreadyAutoInvited(location.key);
   const ready = links.status === 'ready' && settings.status === 'ready';
 
   useEffect(() => {
     if (openInvite && ready) document.getElementById('invite')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [openInvite, ready, location.key]);
+
+  useEffect(() => {
+    if (openNotifications && ready) document.getElementById('notifications')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [openNotifications, ready, location.key]);
 
   // Runs after the invite card's own effect (children first), which has already made the code.
   useEffect(() => {
@@ -155,7 +160,7 @@ export default function SettingsPage() {
           </VStack>
         </SettingsSection>
 
-        <SettingsSection icon="eye" title="What your supporters can see" summary="Study time, goal progress, streak, exams, calendar, history, revision topics, mock tests and syllabus · read-only · they can send you boosts">
+        <SettingsSection icon="eye" title="What your supporters can see" summary="Study time, goal progress, streak, exams, calendar, history, revision topics, mock tests, syllabus and if notifications are on · read-only · they can send you boosts">
           <SharingInfo />
         </SettingsSection>
       </SettingsGroup>
@@ -176,7 +181,15 @@ export default function SettingsPage() {
           <FocusTimerSettings settings={settings.data} onSaved={settings.setData} />
         </SettingsSection>
 
-        <SettingsSection icon="bell" title="Notifications" summary={PUSH_SUMMARY[push.status]}>
+        <SettingsSection
+          id="notifications"
+          key={`notifications-${location.key}`} // from Home's "Show me how": opens, even if you were already here
+          className="scroll-mt-20"
+          icon="bell"
+          title="Notifications"
+          summary={PUSH_SUMMARY[push.status]}
+          defaultOpen={openNotifications}
+        >
           <NotificationSettings push={push} settings={settings.data} onSaved={settings.setData} />
         </SettingsSection>
 

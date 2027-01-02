@@ -180,6 +180,7 @@ tap "Turn on notifications"
 - **`pushsubscriptionchange`:** the rare event when the browser itself replaces the address (mostly Firefox). The service worker sends the new one straight to the server.
 - **Logout:** first remove the device (server *and* browser), *then* log out. Otherwise the next person who logs in on this browser would get our notifications. (Waits at most 5 s, so logout can't hang.)
 - **Logging back in:** if notifications were on when the app switched them off (logout, the 7-day login expired, a supporter logged in here), the app leaves a small note in `localStorage`. When the **same** student logs in again and the browser still allows notifications, they are switched back on without asking. Off before → stays off. A different person → stays off.
+- **More fixes (2027-01-02):** see "Why notifications went off by themselves" at the end.
 
 ### iPhone / iPad 🍎
 Push works only in the **installed** app (Safari → Share → **Add to Home Screen**), on **iOS 16.4+**, on the real **https** site. In Safari's normal tab the card shows these install steps instead of the button.
@@ -365,3 +366,18 @@ Settings → Notifications → **Day summary at 11 PM** (`Settings.nightSummaryE
 - **Texts + times (19 checks):** every case above, the "can the streak still be saved" maths, 23:00–23:59 only, minutes until midnight, both copies identical.
 - **Server (18 checks, fake transport + fake "now"):** nothing at 22:59 or 00:05, sent at 23:10 with the right text and TTL, once only, off / no device / supporter skipped, running session skipped until stopped, three simultaneous runs → one push, sent again the next evening.
 - **Browser (22 checks, test server clock moved to 23:10):** popup text, focus + Escape + tap outside, not again after reload, the Settings switch turns it off, nothing while studying and shown after Stop, goal-met and no-study versions, never on the supporter's screens, light + dark.
+
+---
+
+## Why notifications went off by themselves, and the fixes (owner, 2027-01-02)
+
+| Why | Fix |
+|---|---|
+| The login ended after 7 days, even for someone who used the app every day, and that also switched notifications off | The login now renews itself: when it is older than 1 day, any page load gives it 7 new days (`requireAuth.js`, `shouldRenewToken`). Only 7 days **without** opening the app log you out |
+| The browser threw the address away or changed it | The app keeps a note of this device's address. On opening it, or coming back to it, the app makes a new address and deletes the dead one (`pushAccount.js`) |
+| The student blocked notifications in the browser or phone | The app can't undo that. Home shows "Notifications are off on this device" with "Show me how" (✕ hides it for a week). Once allowed again, they come back by themselves |
+
+What the app still can't know: the phone's own "Do not disturb" or battery saver, and a browser that was uninstalled (the server notices at the next push, 404/410).
+
+### Supporters see On / Off
+The supporter's list and the student's page show whether notifications are on (`notificationsOn` = at least one saved device). No device names, no numbers. The student is told in Settings → Notifications and in "What your supporters can see".

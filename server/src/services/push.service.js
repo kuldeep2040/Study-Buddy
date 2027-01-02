@@ -46,6 +46,17 @@ export function getPushConfig() {
 }
 
 /**
+ * Does this user get notifications on at least one device? → true / false, or null when push isn't set
+ * up on the server. For supporters: only this yes/no leaves the server, never which or how many devices.
+ * A device that blocked us without telling (e.g. in the phone settings) counts as on until the app is
+ * opened there, or until the next push to it fails (see sendPushToUser).
+ */
+export async function hasNotificationsOn(userId) {
+  if (!pushReady) return null;
+  return Boolean(await PushSubscription.exists({ userId }));
+}
+
+/**
  * Saves (or updates) this device for the logged-in user. `upsert` = "update it if this address
  * exists, otherwise create it", so turning notifications on twice doesn't make two copies.
  */

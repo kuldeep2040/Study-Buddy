@@ -1,9 +1,9 @@
 // "Send a boost": the supporter picks a ready-made message or writes their own (max 120 chars).
-// `onClose` folds the card away again. It shows up on the student's Home screen. Limit: BOOST_DAILY_LIMIT per day per student.
+// It shows up on the student's Home screen. Limit: BOOST_DAILY_LIMIT per day per student.
+// The page keeps this mounted and only switches `open`, so a tap outside by mistake doesn't lose a
+// half-written message.
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { sendBoost } from '../../api/supporter.js';
@@ -12,10 +12,11 @@ import { BOOST_PRESETS, BOOST_MAX_LENGTH } from '../../utils/boostPresets.js';
 import { todayIst } from '../../utils/format.js';
 import FormMessage from '../ui/FormMessage.jsx';
 import Icon from '../ui/Icon.jsx';
+import Popup from '../ui/Popup.jsx';
 
 const CUSTOM = 'custom';
 
-export default function SendBoostCard({ studentId, studentName, boosts = { sentToday: 0, dailyLimit: 10 }, onSent, onClose }) {
+export default function SendBoostPopup({ open, studentId, studentName, boosts = { sentToday: 0, dailyLimit: 10 }, onSent, onClose }) {
   const [choice, setChoice] = useState(null); // a preset key, CUSTOM, or null
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -37,6 +38,12 @@ export default function SendBoostCard({ studentId, studentName, boosts = { sentT
     setChoice((current) => (current === next ? null : next));
     setSent(null);
     setError('');
+  }
+
+  function close() {
+    setSent(null);
+    setError('');
+    onClose();
   }
 
   async function send(event) {
@@ -72,18 +79,16 @@ export default function SendBoostCard({ studentId, studentName, boosts = { sentT
   );
 
   return (
-    <Card data-testid="send-boost-card">
+    <Popup
+      open={open}
+      title="Send a boost"
+      subtitle={<span data-testid="boosts-left">{remaining} left today</span>}
+      onClose={close}
+      testId="send-boost-popup"
+    >
       <form onSubmit={send}>
         <VStack gap={4}>
-          <div>
-            <div className="flex items-baseline justify-between gap-3">
-              <Heading level={2}>Send a boost</Heading>
-              <span className="shrink-0 text-sm text-(--color-text-secondary)" data-testid="boosts-left">
-                {remaining} left today
-              </span>
-            </div>
-            <p className="text-(--color-text-secondary)">A quick note of encouragement. {studentName} sees it on their Home screen and can reply.</p>
-          </div>
+          <p className="text-(--color-text-secondary)">A quick note of encouragement. {studentName} sees it on their Home screen and can reply.</p>
 
           <div className="flex flex-wrap gap-2">
             {Object.entries(BOOST_PRESETS).map(([key, label]) => chip(key, label))}
@@ -110,10 +115,10 @@ export default function SendBoostCard({ studentId, studentName, boosts = { sentT
 
           <div className="flex gap-2">
             <Button type="submit" variant="primary" className="min-w-0 flex-1 h-auto! min-h-11 py-2! [&_span]:whitespace-normal!" isLoading={sending} isDisabled={!canSend} label={`Send to ${studentName}`} />
-            <Button onClick={onClose} label="Close" />
+            <Button onClick={close} label="Close" />
           </div>
         </VStack>
       </form>
-    </Card>
+    </Popup>
   );
 }

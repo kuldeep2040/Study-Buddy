@@ -1,6 +1,6 @@
 // Student home: greeting + streak/exam line → the latest boost as one slim line (the others are under
 // the bell) → the study sheet (today's goal, subjects, Start; or the running timer), so high that Start
-// is never pushed off the screen → link messages → solo banner → revisions due → today's sessions → quote →
+// is never pushed off the screen → link messages → solo banner → notifications off → revisions due → today's sessions → quote →
 // what's shared. 11 PM: day summary popup.
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
@@ -30,6 +30,7 @@ import StreakChip from '../components/home/StreakChip.jsx';
 import GoalCard from '../components/home/GoalCard.jsx';
 import SoloBanner from '../components/home/SoloBanner.jsx';
 import QuoteCard from '../components/home/QuoteCard.jsx';
+import NotificationsOffLine from '../components/home/NotificationsOffLine.jsx';
 import BoostLine from '../components/boosts/BoostLine.jsx';
 import RevisionDueCard from '../components/home/RevisionDueCard.jsx';
 import DaySummaryDialog from '../components/home/DaySummaryDialog.jsx';
@@ -121,6 +122,7 @@ export default function HomePage() {
         />
       )}
       {supporters && !hasSupporter && !locked && <SoloBanner />}
+      {study.status === 'ready' && !study.activeSession && <NotificationsOffLine />}
       <RevisionDueCard />
 
       {!failed && !loading && (

@@ -66,6 +66,11 @@ export default function NotificationSettings({ push, settings, onSaved }) {
 
       <FormMessage {...message} />
 
+      <p className="text-sm text-(--color-text-secondary)">
+        <Icon name="eye" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />
+        Your supporters can see whether your notifications are on or off. They can&apos;t change it.
+      </p>
+
       <div className="grid gap-4 border-t border-(--color-border) pt-4">
         <SettingSwitch
           field="nightSummaryEnabled"

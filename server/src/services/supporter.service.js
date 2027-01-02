@@ -8,6 +8,7 @@ import { listExamsForSupporter } from './exam.service.js';
 import { getOrCreateSettings } from './settings.service.js';
 import { listNotices } from './link.service.js';
 import { countSentToday, listRepliesForSupporter } from './boost.service.js';
+import { hasNotificationsOn } from './push.service.js';
 import { BOOST_DAILY_LIMIT } from '../utils/boostPresets.js';
 
 /**
@@ -61,9 +62,10 @@ export async function getStudentOverview(studentId, linkId, supporterId) {
  */
 async function buildStudentOverview(student) {
   const [today, settings] = await Promise.all([getTodaySummary(student), getOrCreateSettings(student.id)]);
-  const [streak, exams] = await Promise.all([
+  const [streak, exams, notificationsOn] = await Promise.all([
     getStreak(student), // after getTodaySummary, which already ran the lazy auto-stop
     listExamsForSupporter(student.id),
+    hasNotificationsOn(student.id),
   ]);
   const running = today.activeSession; // may have started yesterday (before midnight)
   const lastFinished = today.sessions.find((s) => s.status !== 'active'); // sessions are newest first
@@ -83,6 +85,9 @@ async function buildStudentOverview(student) {
     // Shared since 2026-12-14 (owner OK'd): exam names + dates (upcoming first), for the countdown
     // and the month calendar. Nothing else about the exams.
     exams,
+    // Shared since 2027-01-02 (owner): on / off only, so a supporter knows if a boost reaches the student
+    // while the app is closed. null = push isn't set up on the server.
+    notificationsOn,
     // Timing data only (start, pauses, Pomodoro lengths), so the supporter's screen can show the
     // same live timer / "Paused" / "On a break" as the student's — via utils/sessionClock.js.
     activeSession: running
