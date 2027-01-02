@@ -9,11 +9,13 @@ import { apiRouter } from './routes/index.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLog } from './middleware/requestLog.js';
+import { PROXY_STATIONS } from './utils/connectionIp.js';
 
 export const app = express();
 
-// Render sits behind a proxy; this lets Express see the real protocol (https) and client IP.
-app.set('trust proxy', 1);
+// Requests reach us through Vercel, Cloudflare and Render. This number tells Express how far back to
+// look for the visitor's own address (req.ip). See utils/connectionIp.js.
+app.set('trust proxy', PROXY_STATIONS);
 
 // --- Middleware (runs on every request, top to bottom) ---
 app.use(requestLog); // FIRST: request id + a log line for errors and security events

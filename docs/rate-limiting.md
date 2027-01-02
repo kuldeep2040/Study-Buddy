@@ -122,18 +122,41 @@ We use the default **memory store**:
 
 ## 6. IP addresses behind proxies (the tricky bit)
 
-The browser never talks to our server directly:
+The browser never talks to our server directly. A request passes 4 stations, and each one adds the
+address it got the request from to the `X-Forwarded-For` header (seen in the live logs, 2027-01-02):
 
 ```
-phone ─► Vercel (rewrite /api) ─► Render's load balancer ─► our Express server
+phone ─► Vercel ─► Cloudflare ─► Render ─► our Express server
+
+X-Forwarded-For:  49.207.x.x , 3.6.x.x , 172.68.x.x , 10.29.x.x
+                  the visitor  Vercel    Cloudflare   inside Render
 ```
 
-Each hop adds the address it received the request from to the `X-Forwarded-For` header. Express
-reads that header to fill in `req.ip`, but only as far as we tell it to trust it:
-`app.set('trust proxy', 1)` in `app.js` means "trust one proxy hop". If that number is wrong,
-`req.ip` could be **Vercel's** address for every user, and the IP limits would then count
-everybody together. That's why our IP limits are generous, and why the limits that really matter
-(per email, per account) don't use IP addresses at all.
+Express reads that header to fill in `req.ip`, counting from the RIGHT, as far as we tell it to:
+
+- It used to be `app.set('trust proxy', 1)`: `req.ip` was Render's own inside address, so the IP limits
+  counted everybody together. One person's wrong tries could block other people.
+- Now it is **4** (`PROXY_STATIONS` in `server/src/utils/connectionIp.js`): `req.ip` is the visitor.
+
+### Why there is a second, bigger limit
+
+Someone can skip Vercel and call Render directly, and then write any visitor address they like: a new
+one for every try, so the first limit never fills up. What they can't fake is the address that really
+connected to Render, because Cloudflare adds it. `connectionIp()` reads that one.
+
+So every IP limit in the table is two limits (`makeIpLimiter`):
+
+| | Per visitor | Per connection |
+|---|---|---|
+| Login, enter a code | 30 / 15 min | 300 / 15 min |
+| Signup | 10 / hour | 100 / hour |
+| Forgot password | 20 / hour | 60 / hour |
+
+The second one is high because all users of the app arrive through the same few Vercel addresses.
+
+**If the hosting ever changes** (another host, a custom domain on Cloudflare…), look at the header again
+and change the numbers in `connectionIp.js`. The limits per email and per account don't use IP addresses
+at all, so they work in any case.
 
 ## 7. Switching it off (tests only)
 
