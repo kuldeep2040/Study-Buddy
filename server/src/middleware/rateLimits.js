@@ -16,9 +16,10 @@
 // Memory store, on purpose: we run ONE server on Render, so one memory is enough, and it's the
 // fastest. The cost: a restart or deploy wipes the counters (an attacker gets a fresh window).
 // That's acceptable for us; with several servers we'd need a shared store (e.g. Redis or MongoDB).
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
+import { connectionIp } from '../utils/connectionIp.js';
 import { maskEmail } from '../utils/logger.js';
 import { noteSecurity } from './requestLog.js';
 
@@ -62,6 +63,22 @@ function makeLimiter({ name, windowMs, limit, keyGenerator, message, ...options 
   });
 }
 
+/**
+ * A limit per IP address = two limits, one after the other:
+ *   1. `limit` per VISITOR (req.ip, the default key).
+ *   2. `connectionLimit` per address that really connected to Render. Needed because a script that
+ *      calls Render directly can write a new made-up visitor address in every request. Much higher,
+ *      because everyone who uses the app arrives through the same few Vercel addresses.
+ * Tries stopped by 1 never reach 2, so one person can't use up the shared limit for everybody.
+ * ipKeyGenerator: one home with IPv6 has billions of addresses, so it counts the whole home as one.
+ */
+function makeIpLimiter({ name, connectionLimit, ...options }) {
+  return [
+    makeLimiter({ ...options, name }),
+    makeLimiter({ ...options, name: `${name}-connection`, limit: connectionLimit, keyGenerator: (req) => `connection:${ipKeyGenerator(connectionIp(req))}` }),
+  ];
+}
+
 // ─── Login ──────────────────────────────────────────────────────────────────────────────
 // 1) Per ACCOUNT: 5 wrong passwords for the same email in 15 minutes → that email has to wait.
 //    This is what stops someone guessing a student's password, from any number of devices.
@@ -81,10 +98,11 @@ export const loginPerAccountLimit = makeLimiter({
 // 2) Per IP address (the default key): 30 failed logins in 15 minutes from one network. This
 //    catches someone trying ONE password on MANY accounts, which the per-account limit can't see.
 //    Generous, because people at one school or on one mobile network can share an IP address.
-export const loginPerIpLimit = makeLimiter({
+export const loginPerIpLimit = makeIpLimiter({
   name: 'login-ip',
   windowMs: 15 * MINUTE,
   limit: 30,
+  connectionLimit: 300,
   skipSuccessfulRequests: true,
   message: (wait) => `Too many login attempts from your network. Please wait ${wait} and try again.`,
 });
@@ -93,10 +111,11 @@ export const loginPerIpLimit = makeLimiter({
 // Per IP: 10 tries an hour that passed validation (new accounts AND "email already exists").
 // Counting the "already exists" answers too stops a script from using signup to test which
 // emails have an account. A family never comes close to 10 in an hour.
-export const signupLimit = makeLimiter({
+export const signupLimit = makeIpLimiter({
   name: 'signup',
   windowMs: HOUR,
   limit: 10,
+  connectionLimit: 100,
   message: (wait) => `Too many sign-ups from your network. Please wait ${wait} and try again.`,
 });
 
@@ -125,10 +144,11 @@ export const forgotPasswordPerAccountLimit = makeLimiter({
 
 // Per IP: 20 an hour. Google lets us send only 100 emails a day, so one person must not use them up.
 // It also stops someone from checking a long list of emails to see which ones have an account.
-export const forgotPasswordPerIpLimit = makeLimiter({
+export const forgotPasswordPerIpLimit = makeIpLimiter({
   name: 'forgot-ip',
   windowMs: HOUR,
   limit: 20,
+  connectionLimit: 60,
   message: (wait) => `Too many codes asked for from your network. Please wait ${wait} and try again.`,
 });
 
@@ -144,10 +164,11 @@ export const resetPasswordPerAccountLimit = makeLimiter({
 });
 
 // Per IP: the same idea as the login limit (one network trying codes on many accounts).
-export const resetPasswordPerIpLimit = makeLimiter({
+export const resetPasswordPerIpLimit = makeIpLimiter({
   name: 'reset-ip',
   windowMs: 15 * MINUTE,
   limit: 30,
+  connectionLimit: 300,
   skipSuccessfulRequests: true,
   message: (wait) => `Too many tries from your network. Please wait ${wait} and try again.`,
 });
