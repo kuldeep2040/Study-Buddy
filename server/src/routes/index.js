@@ -16,10 +16,11 @@ import { statsRouter } from './stats.routes.js';
 import { examRouter } from './exam.routes.js';
 import { mockTestRouter } from './mockTest.routes.js';
 import { syllabusRouter } from './syllabus.routes.js';
+import { ipCheck } from '../middleware/ipCheck.js'; // temporary, see the file
 
 export const apiRouter = Router();
 
-apiRouter.get('/health', (req, res) => {
+apiRouter.get('/health', ipCheck, (req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString() });
 });
 

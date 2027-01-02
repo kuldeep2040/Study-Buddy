@@ -41,6 +41,11 @@ function StudentRow({ student, serverTime, receivedAt }) {
               {student.telegramConnected ? 'Telegram on' : 'Telegram off'}
             </span>
           </div>
+          {typeof student.notificationsOn === 'boolean' && (
+            <p className={`flex items-center gap-1.5 text-sm font-semibold ${student.notificationsOn ? '' : 'text-(--color-text-warning)'}`} data-testid="row-notifications">
+              <Icon name={student.notificationsOn ? 'bell' : 'bellOff'} className="h-4 w-4" /> Notifications {student.notificationsOn ? 'on' : 'off'}
+            </p>
+          )}
           {goal > 0 && (
             <div aria-hidden="true">
               <ProgressBar label="Daily goal" isLabelHidden value={Math.min(totalMinutes, goal)} max={goal} />

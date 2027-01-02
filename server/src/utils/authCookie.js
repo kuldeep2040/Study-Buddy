@@ -25,6 +25,17 @@ export function createAuthToken(userId, tokenVersion = 0) {
   });
 }
 
+// Logged in by an older cookie than this? Then the next request gets a fresh one.
+const RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Is it time to give this (valid) login a fresh 7 days? So someone who uses the app at least once a week
+ * is never logged out in the middle, which would also stop the notifications on their phone.
+ */
+export function shouldRenewToken({ iat }) {
+  return Date.now() - iat * 1000 > RENEW_AFTER_MS;
+}
+
 /** Checks the signature + expiry. Returns the payload, or throws if invalid/expired. */
 export function verifyAuthToken(token) {
   return jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });

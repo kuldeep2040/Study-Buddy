@@ -1,11 +1,12 @@
 // Door guard #1: "Are you logged in?"
 // Reads the JWT from the cookie, checks its signature, then LOADS THE USER FROM THE DATABASE.
 // (So a deleted account stops working immediately, even if its token hasn't expired yet.)
+// A login older than a day is renewed here (7 more days), at most about once a day.
 // On success: req.user = { id, name, email, role }
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
-import { AUTH_COOKIE_NAME, clearAuthCookie, verifyAuthToken } from '../utils/authCookie.js';
+import { AUTH_COOKIE_NAME, clearAuthCookie, createAuthToken, setAuthCookie, shouldRenewToken, verifyAuthToken } from '../utils/authCookie.js';
 import { noteSecurity } from './requestLog.js';
 
 export async function requireAuth(req, res, next) {
@@ -42,6 +43,9 @@ export async function requireAuth(req, res, next) {
     noteSecurity(req, 'token-revoked', { claimedUser: payload.sub }, 'info'); // old device after a password change
     throw new AppError(401, 'Your password was changed, so please log in again.', undefined, 'password-changed');
   }
+
+  // GET only: a password change (POST) sets its own new cookie, which this one must not replace.
+  if (req.method === 'GET' && shouldRenewToken(payload)) setAuthCookie(res, createAuthToken(user._id, user.tokenVersion));
 
   req.user = {
     id: user._id.toString(),

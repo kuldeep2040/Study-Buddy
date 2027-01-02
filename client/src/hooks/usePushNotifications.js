@@ -1,4 +1,4 @@
-// The state of push notifications on THIS device, for Settings → Notifications.
+// The state of push notifications on THIS device, for Settings → Notifications and the line on Home.
 // status:
 //   'checking'          → working it out
 //   'on' | 'off'        → normal states
@@ -11,7 +11,8 @@
 // Re-checks when you come back to the tab (you may have changed the permission meanwhile).
 import { useCallback, useEffect, useState } from 'react';
 import { getErrorMessage } from '../api/client.js';
-import { describePushError, getDeviceSubscription, hasServiceWorker, loadPushConfig, pushSupport, turnOnPush } from '../utils/push.js';
+import { describePushError, getDeviceSubscription, hasServiceWorker, loadPushConfig, pushSupport } from '../utils/push.js';
+import { pushSettled, turnOnPushHere } from '../utils/pushAccount.js';
 
 /** One line per status, for the collapsed Settings card. */
 export const PUSH_SUMMARY = {
@@ -30,7 +31,11 @@ async function detectStatus() {
   const support = pushSupport();
   if (support !== 'ready') return support;
   if (!(await loadPushConfig()).enabled) return 'server-off';
-  if (!(await hasServiceWorker())) return 'no-service-worker';
+  // The app may be switching them back on by itself right now (utils/pushAccount.js): wait for that, or
+  // "off" would flash by. (The short pause: on app start that begins just after this.)
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const [serviceWorker] = await Promise.all([hasServiceWorker(), pushSettled()]);
+  if (!serviceWorker) return 'no-service-worker';
   if (Notification.permission === 'denied') return 'denied';
   const subscription = await getDeviceSubscription();
   return subscription && Notification.permission === 'granted' ? 'on' : 'off';
@@ -79,7 +84,7 @@ export function usePushNotifications() {
 
   const turnOn = () =>
     run(async () => {
-      const result = await turnOnPush();
+      const result = await turnOnPushHere();
       setStatus(result);
       if (result === 'off') setMessage({ tone: 'error', text: 'Please tap "Allow" when the browser asks.' });
     });

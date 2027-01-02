@@ -50,6 +50,7 @@ const PATHS = {
   // a speech bubble: replies
   chat: <path d="M4.5 5h15v11.5H12L7.5 20.5v-4h-3V5Z" />,
   bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 21h4" />,
+  bellOff: <path d="M6 11v5.5l-1.5 2h13M8.2 6.400A6 6 0 0 1 18 11v4M10 21h4M3.500 3.500l17 17" />,
   person: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0" />,
   logout: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" />,
 };

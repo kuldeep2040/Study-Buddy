@@ -108,13 +108,18 @@ export default function AuthProvider({ children }) {
   }, []);
 
   // A student with notifications on: tell the server this device's current push address
-  // (it may have changed since last time). If the app switched this student's notifications off
-  // at logout / login expiry, switch them back on. Runs once per login / app start.
+  // (it may have changed since last time). If they went off by themselves (logout, login expiry, the
+  // browser lost the address), switch them back on. Runs once per login / app start.
   // A supporter on a device a student used before: drop that student's leftover push address.
   const pushUserId = user?.role === 'student' ? user.id : null;
   const isSupporter = user?.role === 'supporter';
   useEffect(() => {
-    if (pushUserId) syncPushForStudent(pushUserId);
+    if (!pushUserId) return undefined;
+    syncPushForStudent(pushUserId);
+    // Back in the app, maybe from the phone's settings: notifications may have been blocked or allowed there.
+    const onVisible = () => document.visibilityState === 'visible' && syncPushForStudent(pushUserId, { onlyIfChanged: true });
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [pushUserId]);
   useEffect(() => {
     if (isSupporter) dropDeviceSubscription();
