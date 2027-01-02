@@ -30,7 +30,7 @@ export default function InviteStep({ examName, onBack }) {
     setFinishing(true);
     setError('');
     try {
-      updateUser(await completeOnboarding());
+      updateUser(await completeOnboarding('student'));
     } catch (err) {
       setError(getErrorMessage(err));
       setFinishing(false);
@@ -46,7 +46,7 @@ export default function InviteStep({ examName, onBack }) {
       <VStack gap={4}>
         <InviteCodeCard pendingInvite={pendingInvite} onInviteChange={setPendingInvite} examName={examName} />
         <p className="text-sm text-(--color-text-secondary)">
-          They sign up as a <strong className="font-semibold">supporter</strong> and enter your code. Nothing is shared until they do.
+          They sign up as a <strong className="font-semibold">supporter</strong> and enter your code. A friend who already studies here can use it too. Nothing is shared until they do.
         </p>
         <FormMessage text={error} />
         {/* White, not blue: the blue button on this step is the invite itself. */}

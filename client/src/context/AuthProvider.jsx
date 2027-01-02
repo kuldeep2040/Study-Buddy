@@ -10,6 +10,7 @@ import * as authApi from '../api/auth.js';
 import { api } from '../api/client.js';
 import { clearAllCache } from '../api/cache.js';
 import { dropDeviceSubscription, forgetDeviceOnLogout, syncPushForStudent } from '../utils/pushAccount.js';
+import { profilesOf } from '../utils/roles.js';
 import { rememberLogoutReason } from '../utils/logoutReason.js';
 
 // "Log out" pressed while offline: the server never cleared the login cookie (and JavaScript can't
@@ -110,9 +111,10 @@ export default function AuthProvider({ children }) {
   // A student with notifications on: tell the server this device's current push address
   // (it may have changed since last time). If they went off by themselves (logout, login expiry, the
   // browser lost the address), switch them back on. Runs once per login / app start.
-  // A supporter on a device a student used before: drop that student's leftover push address.
-  const pushUserId = user?.role === 'student' ? user.id : null;
-  const isSupporter = user?.role === 'supporter';
+  // Someone who only supports, on a device a student used before: drop that student's leftover push address.
+  const studies = Boolean(user) && profilesOf(user).includes('student');
+  const pushUserId = studies ? user.id : null;
+  const onlySupports = Boolean(user) && !studies && user.role === 'supporter';
   useEffect(() => {
     if (!pushUserId) return undefined;
     syncPushForStudent(pushUserId);
@@ -122,8 +124,8 @@ export default function AuthProvider({ children }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [pushUserId]);
   useEffect(() => {
-    if (isSupporter) dropDeviceSubscription();
-  }, [isSupporter]);
+    if (onlySupports) dropDeviceSubscription();
+  }, [onlySupports]);
 
   const login = useCallback(async (credentials) => {
     const loggedInUser = await authApi.login(credentials);

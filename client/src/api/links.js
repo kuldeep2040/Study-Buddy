@@ -18,7 +18,7 @@ export async function createInvite() {
 
 // ---- supporter
 
-/** → { linkId, status: 'active', telegramConnected, student: { id, name } } */
+/** → { linkId, status: 'active', telegramConnected, student: { id, name }, user? } (user: only if this code added the supporter profile) */
 export async function redeemInvite(code) {
   const { data } = await api.post('/links/redeem', { code });
   return data;

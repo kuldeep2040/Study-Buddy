@@ -10,6 +10,9 @@
 
 // Where a tap on a notification takes you. Fixed paths only: we never open a URL from a message.
 const OPEN_PATH = { test: '/settings' };
+// Someone with two profiles may have used the supporter one last; this keeps the app on the student's
+// Home (client/src/utils/roles.js openLastProfile).
+const FROM = '?from=notification';
 
 self.addEventListener('push', (event) => {
   event.waitUntil(handlePush(event));
@@ -24,16 +27,17 @@ async function handlePush(event) {
   }
   const kind = message.kind || 'info';
 
-  // Is the app open and on screen right now? Then it shows its own alert (toast, chime),
-  // so we just tell it what arrived instead of popping a second notification on top.
+  // Is the app open and on screen right now? Then it may show its own alert (toast, chime), so we just
+  // tell it what arrived instead of popping a second notification on top. A boost shows on every page,
+  // the timer (round over, break over, auto-stop) and the day summary only on Home.
   const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const visible = windows.filter((client) => client.visibilityState === 'visible');
+  const showsItself = windows.some((client) => client.visibilityState === 'visible' && (kind === 'boost' || new URL(client.url).pathname === '/'));
   windows.forEach((client) => client.postMessage({ type: 'push', kind }));
 
   // Exception: Apple. Safari cancels a site's notifications if a push arrives and nothing is
   // shown, so on Apple's push service we always show it. (Test pushes, sent only when
   // troubleshooting via POST /api/push/test, are always shown too: the point is to SEE one.)
-  if (visible.length > 0 && kind !== 'test' && !(await viaApple())) return;
+  if (showsItself && kind !== 'test' && !(await viaApple())) return;
 
   await self.registration.showNotification(message.title || 'Study Buddy', {
     body: message.body || '',
@@ -63,10 +67,10 @@ self.addEventListener('notificationclick', (event) => {
       const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
       if (open) {
         await open.focus();
-        if (new URL(open.url).pathname !== path) await open.navigate(path).catch(() => {});
+        if (new URL(open.url).pathname !== path) await open.navigate(path + FROM).catch(() => {});
         return;
       }
-      await clients.openWindow(path);
+      await clients.openWindow(path + FROM);
     })(),
   );
 });

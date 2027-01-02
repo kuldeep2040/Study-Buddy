@@ -2,11 +2,12 @@
 // Reads the JWT from the cookie, checks its signature, then LOADS THE USER FROM THE DATABASE.
 // (So a deleted account stops working immediately, even if its token hasn't expired yet.)
 // A login older than a day is renewed here (7 more days), at most about once a day.
-// On success: req.user = { id, name, email, role }
+// On success: req.user = { id, name, email, role, roles, readyRoles, … } (roles: utils/profiles.js)
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { AUTH_COOKIE_NAME, clearAuthCookie, createAuthToken, setAuthCookie, shouldRenewToken, verifyAuthToken } from '../utils/authCookie.js';
+import { readyRolesOf, rolesOf } from '../utils/profiles.js';
 import { noteSecurity } from './requestLog.js';
 
 export async function requireAuth(req, res, next) {
@@ -52,6 +53,8 @@ export async function requireAuth(req, res, next) {
     name: user.name,
     email: user.email,
     role: user.role,
+    roles: rolesOf(user),
+    readyRoles: readyRolesOf(user),
     onboardingCompleted: Boolean(user.onboardingCompletedAt),
   };
   next();

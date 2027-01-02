@@ -20,7 +20,7 @@ import { BOOST_DAILY_LIMIT } from '../utils/boostPresets.js';
 export async function getSupporterDashboard(supporter) {
   const [links, notices] = await Promise.all([
     SupportLink.find({ supporterId: supporter.id, status: 'active' }).populate('studentId', 'name').sort({ activatedAt: -1 }).lean(),
-    listNotices(supporter),
+    listNotices(supporter, 'supporter'),
   ]);
 
   const students = await Promise.all(

@@ -7,8 +7,10 @@ import App from './App.jsx';
 import AuthProvider from './context/AuthProvider.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import ThemeProvider from './theme/ThemeProvider.jsx';
+import { openLastProfile } from './utils/roles.js';
 import { initTheme } from './utils/theme.js';
 
+openLastProfile(); // student + supporter in one account: start on the one used last
 initTheme(); // light/dark (and keep following the phone's setting while on "Auto")
 
 createRoot(document.getElementById('root')).render(

@@ -1,4 +1,4 @@
-// Supporter enters the invite code the student created → linked straight away (no waiting).
+// Enter the invite code a student created → you're their supporter straight away (no waiting).
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -23,7 +23,8 @@ export default function LinkStudentForm({ onLinked, onSubmitting }) {
       onLinked(result);
     } catch (err) {
       const { formError, fieldErrors } = getFormErrors(err);
-      setError(fieldErrors.code || formError);
+      // 403 = the website is already new, the server still the old one (a deploy takes a few minutes).
+      setError(err.response?.status === 403 ? 'We’re just updating the app. Please try again in a few minutes.' : fieldErrors.code || formError);
     } finally {
       setSubmitting(false);
     }
